@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.13.6 — fork iOS (2026-12-06)
+
+- Synchronisation du tag, du manifeste Release Please et du paquet natif après le blocage de la tentative 1.13.5.
+- Validation précoce et tests de régression contre les métadonnées de version désynchronisées.
+- Inclusion du lot de corrections plugins, sans désactivation des contrôles de publication ou d’intégrité.
+
+## 1.13.5 — fork iOS (2026-12-06)
+
+- Correctifs validés des plugins Channel Typing Indicators, Preview Message et du pont Live Activities.
+- Tentative non publiée : le test de cohérence avec le manifeste Release Please a bloqué la publication.
+
 ## 1.13.4 — fork iOS (2026-12-06)
 
 - Restauration des directives Logos et des signatures Objective-C altérées par clang-format dans Sideloading.xm.

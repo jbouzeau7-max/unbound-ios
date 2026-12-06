@@ -22,6 +22,8 @@ class ReleaseTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.output = self.root / "output"
         self.write("packages/loader/version.json", {"version": "1.13.1"})
+        self.write("release-please-loader-manifest.json", {"packages/loader": "1.13.1"})
+        self.write("packages/loader/ios/control", "Name: Unbound\nVersion: 1.13.1\n")
         self.write("packages/client/scripts/build/hermes.json", {"bytecodeVersions": [98]})
         hashes = {}
         for name in ("unbound.js", "unbound-dev.js", "unbound.98.bundle", "unbound-dev.98.bundle", "devtools.98.bundle"):
@@ -88,6 +90,18 @@ class ReleaseTests(unittest.TestCase):
         for tag in ("v1.13.1", "ios-v1.13.2", "ios-v1.13.1\n", "ios-v1.13.1-rc.1", "ios-v01.13.1"):
             with self.subTest(tag=tag), self.assertRaises(ValueError):
                 release.validate_tag(self.root, tag)
+
+    def test_stale_release_manifest_fails_before_building(self):
+        for manifest in ({"packages/loader": "1.13.0"}, {}):
+            self.write("release-please-loader-manifest.json", manifest)
+            with self.subTest(manifest=manifest), self.assertRaisesRegex(ValueError, "Release Please"):
+                release.validate_tag(self.root, "ios-v1.13.1")
+
+    def test_stale_missing_or_duplicate_native_version_is_rejected(self):
+        for control in ("Version: 1.13.0\n", "Name: Unbound\n", "Version: 1.13.1\nVersion: 1.13.1\n"):
+            self.write("packages/loader/ios/control", control)
+            with self.subTest(control=control), self.assertRaisesRegex(ValueError, "Native iOS control"):
+                release.validate_tag(self.root, "ios-v1.13.1")
 
     def test_finalize_checks_source_and_writes_verifiable_checksums(self):
         self.build()

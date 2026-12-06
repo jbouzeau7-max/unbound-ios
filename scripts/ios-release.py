@@ -31,6 +31,13 @@ def validate_tag(root, tag):
     version = read_json(root / "packages/loader/version.json")["version"]
     if tag != "ios-v" + version:
         raise ValueError(f"Tag {tag} does not match checked-in loader version {version}")
+    manifest = read_json(root / "release-please-loader-manifest.json")
+    if manifest.get("packages/loader") != version:
+        raise ValueError(f"Release Please manifest does not match loader version {version}")
+    control = (root / "packages/loader/ios/control").read_text(encoding="utf-8")
+    control_versions = re.findall(r"^Version:[ \t]*([^\r\n]*)$", control, re.MULTILINE)
+    if len(control_versions) != 1 or control_versions[0].strip() != version:
+        raise ValueError(f"Native iOS control does not match loader version {version}")
 
 
 def regular_files(root):
