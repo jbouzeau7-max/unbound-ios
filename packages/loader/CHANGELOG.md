@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.4 — fork iOS (2026-12-06)
+
+- Restauration des directives Logos et des signatures Objective-C altérées par clang-format dans Sideloading.xm.
+- Utilisation du formateur Logos du dépôt et régression contre les directives espacées.
+- Conservation des correctifs Safari et plugins ; publication toujours conditionnée aux tests et à la compilation native.
+
 ## 1.13.3 — fork iOS (2026-12-06)
 
 - Résolution des nouvelles API Safari à l’exécution : compilation possible sans leurs déclarations dans le SDK Theos.

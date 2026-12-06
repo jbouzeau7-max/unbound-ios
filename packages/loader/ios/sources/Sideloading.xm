@@ -1,10 +1,11 @@
+#import "Sideloading.h"
+
 #include <string>
 
 #import "AnimatedIcon.h"
 #import "CoreConversions.h"
 #include "LoaderBrowserLogin.h"
 #include "LoaderDiagnostics.h"
-#import "Sideloading.h"
 #import "SingleCopy.h"
 
 using unbound::ios::toNSString;
@@ -409,27 +410,27 @@ static NSString *remappedAppGroup(NSString *identifier)
                                                                                       : identifier;
 }
 
-% hook NSUserDefaults
+%hook NSUserDefaults
 
-    - (instancetype) initWithSuiteName : (NSString *) suiteName
+- (instancetype)initWithSuiteName:(NSString *)suiteName
 {
-    return % orig(remappedAppGroup(suiteName));
+    return %orig(remappedAppGroup(suiteName));
 }
 
-% end
+%end
 
-        % hook NSFileManager
+%hook NSFileManager
 
-    - (NSURL *) containerURLForSecurityApplicationGroupIdentifier : (NSString *) identifier
+- (NSURL *)containerURLForSecurityApplicationGroupIdentifier:(NSString *)identifier
 {
     if (identifier == nil)
     {
-        return % orig(identifier);
+        return %orig(identifier);
     }
 
     if (signedAppGroup())
     {
-        NSURL *shared = % orig(remappedAppGroup(identifier));
+        NSURL *shared = %orig(remappedAppGroup(identifier));
         if (shared)
         {
             return shared;
@@ -445,18 +446,17 @@ static NSString *remappedAppGroup(NSString *identifier)
     if (error)
     {
         [Logger error:LOG_CATEGORY_DEFAULT format:@"Failed getting documents directory: %@", error];
-        return % orig(identifier);
+        return %orig(identifier);
     }
 
     return url;
 }
 
-% end
+%end
 
-        % hook UIDocumentPickerViewController
+%hook UIDocumentPickerViewController
 
-    - (instancetype) initForOpeningContentTypes : (NSArray<UTType *> *) contentTypes asCopy
-    : (BOOL) asCopy
+- (instancetype)initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes asCopy:(BOOL)asCopy
 {
     BOOL shouldMultiselect = NO;
     if ([contentTypes count] == 1 && contentTypes[0] == UTTypeFolder)
@@ -466,7 +466,7 @@ static NSString *remappedAppGroup(NSString *identifier)
 
     NSArray<UTType *> *contentTypesNew = @[ UTTypeItem, UTTypeFolder ];
 
-    UIDocumentPickerViewController *ans = % orig(contentTypesNew, YES);
+    UIDocumentPickerViewController *ans = %orig(contentTypesNew, YES);
     if (shouldMultiselect)
     {
         [ans setAllowsMultipleSelection:YES];
@@ -487,45 +487,44 @@ static NSString *remappedAppGroup(NSString *identifier)
         return;
     }
 
-    % orig(YES);
+    %orig(YES);
 }
 
-% end
+%end
 
-        % hook UIDocumentBrowserViewController
+%hook UIDocumentBrowserViewController
 
-    - (instancetype) initForOpeningContentTypes : (NSArray<UTType *> *) contentTypes
+- (instancetype)initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes
 {
     NSArray<UTType *> *contentTypesNew = @[ UTTypeItem, UTTypeFolder ];
-    return % orig(contentTypesNew);
+    return %orig(contentTypesNew);
 }
 
-% end
+%end
 
-        % hook NSURL
+%hook NSURL
 
-    - (BOOL) startAccessingSecurityScopedResource
+- (BOOL)startAccessingSecurityScopedResource
 {
-    % orig;
+    %orig;
     return YES;
 }
 
-% end
+%end
 
-        % hook UIApplication
+%hook UIApplication
 
-    - (void) setAlternateIconName : (NSString *) iconName completionHandler
-    : (void (^)(NSError *)) completion
+- (void)setAlternateIconName:(NSString *)iconName completionHandler:(void (^)(NSError *))completion
 {
     UBSetAppIcon(iconName, completion,
                  ^(NSString *name, UBIconCompletion done) { SetAlternateIconName(name, done); });
 }
 
-% end
+%end
 
-        % hook ASAuthorizationController
+%hook ASAuthorizationController
 
-    - (void) performRequests
+- (void)performRequests
 {
     if (browserLoginShouldHandleController(self))
     {
@@ -533,7 +532,7 @@ static NSString *remappedAppGroup(NSString *identifier)
         return;
     }
 
-    % orig;
+    %orig;
 }
 
 - (void)performRequestsWithOptions:(NSUInteger)options
@@ -544,27 +543,28 @@ static NSString *remappedAppGroup(NSString *identifier)
         return;
     }
 
-    % orig(options);
+    %orig(options);
 }
 
-% end
+%end
 
-        % hook RCTLinkingManager
+%hook RCTLinkingManager
 
-    + (BOOL) application : (UIApplication *) application openURL : (NSURL *) url options
-    : (NSDictionary<UIApplicationOpenURLOptionsKey, id> *) options
++ (BOOL)application:(UIApplication *)application
+            openURL:(NSURL *)url
+            options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options
 {
     if (browserLoginHandleURL(url))
     {
         return YES;
     }
 
-    return % orig(application, url, options);
+    return %orig(application, url, options);
 }
 
-% end
+%end
 
-    % ctor
+%ctor
 {
     if (UnboundIsDuplicateCopy())
     {
@@ -573,6 +573,6 @@ static NSString *remappedAppGroup(NSString *identifier)
 
     if (![Utilities hasDiscordProductionEntitlements])
     {
-        % init();
+        %init();
     }
 }
