@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.5] - 2026-12-06
+
+### Fixed
+
+- Fall back to Open Graph metadata when Discord's unfurler returns no usable embed.
+
 ## [1.2.4] - 2026-11-26
 
 ### Fixed

@@ -1,6 +1,6 @@
-import { expect, test } from 'bun:test';
+import { expect, mock, test } from 'bun:test';
 
-import { extractUrls, normalizeDiscordEmbed, parseOpenGraph } from '~/lib/embeds';
+import { extractUrls, fetchLinkEmbed, normalizeDiscordEmbed, parseOpenGraph } from '~/lib/embeds';
 
 test('extracts unique links and removes sentence punctuation', () => {
 	expect(extractUrls('See https://example.com/a, then https://example.com/a.')).toEqual([
@@ -111,4 +111,28 @@ test('drops optional resolver metadata that native rows cannot safely render', (
 		title: 'Resolved',
 		url: 'https://example.com',
 	});
+});
+
+test('falls back to Open Graph when Discord returns no usable embed', async () => {
+	const fetchMock = mock(() =>
+		Promise.resolve(
+			new Response('<meta property="og:title" content="Fallback">', {
+				status: 200,
+				headers: { 'content-type': 'text/html' },
+			}),
+		),
+	);
+	const previousFetch = globalThis.fetch;
+	globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+	try {
+		await expect(
+			fetchLinkEmbed('https://example.com', {
+				post: async () => ({ body: { embeds: [{ footer: { text: 'ignored' } }] } }),
+			}),
+		).resolves.toMatchObject({ title: 'Fallback' });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	} finally {
+		globalThis.fetch = previousFetch;
+	}
 });

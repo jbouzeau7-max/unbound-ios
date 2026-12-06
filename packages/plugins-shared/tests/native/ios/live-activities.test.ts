@@ -50,6 +50,16 @@ describe('live activities', () => {
 		expect(calls.filter(([selector]) => selector === 'end:')).toEqual([['end:', 'a']]);
 	});
 
+	test('ignores malformed activities returned by the native bridge', () => {
+		const { objc, calls } = bridgeWith([
+			{ id: 'valid', name: 'timer' },
+			{ id: 'missing-name', name: undefined as never },
+		]);
+
+		expect(endLiveActivities(objc, 'timer')).toBe(1);
+		expect(calls.filter(([selector]) => selector === 'end:')).toEqual([['end:', 'valid']]);
+	});
+
 	test('reports nothing on an install without the extension', () => {
 		const { objc } = bridgeWith([], false);
 

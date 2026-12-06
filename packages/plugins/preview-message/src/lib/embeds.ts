@@ -284,8 +284,9 @@ export async function fetchLinkEmbed(
 ): Promise<LinkEmbed | null> {
 	try {
 		const result = await resolver.post({ url: '/unfurler/embed-urls', body: { urls: [url] } });
+		const embed = normalizeDiscordEmbed(result?.body?.embeds?.[0], url);
 
-		return normalizeDiscordEmbed(result?.body?.embeds?.[0], url);
+		if (embed) return embed;
 	} catch {
 		// Discord could not resolve it, so read the page instead.
 	}

@@ -61,6 +61,7 @@ function TypingIndicator({ channel, muted }: TypingIndicatorProps) {
 				{mode & IndicatorMode.Avatars ? (
 					<TypingAvatars
 						users={users}
+						accessibilityLabels={names}
 						guildId={channel.guild_id}
 						channelId={channel.id}
 						containerRef={avatarsRef}

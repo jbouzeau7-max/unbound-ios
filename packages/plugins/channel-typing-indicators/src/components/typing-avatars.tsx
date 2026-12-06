@@ -15,6 +15,7 @@ import { MAX_AVATARS } from '~/lib/constants';
 
 type TypingAvatarsProps = {
 	users: (FluxUser | null)[];
+	accessibilityLabels: string[];
 	guildId: string | undefined;
 	channelId: string;
 	containerRef: RefObject<View | null>;
@@ -33,6 +34,7 @@ function openProfile(userId: string, channelId: string) {
 
 function TypingAvatars({
 	users,
+	accessibilityLabels,
 	guildId,
 	channelId,
 	containerRef,
@@ -60,6 +62,9 @@ function TypingAvatars({
 				>
 					{user ? (
 						<Pressable
+							accessibilityRole='button'
+							accessibilityLabel={accessibilityLabels[index]}
+							accessibilityHint='Double tap to open the profile. Long press to see everyone typing.'
 							onPress={(event) => {
 								event.stopPropagation();
 								openProfile(user.id, channelId);
@@ -77,7 +82,13 @@ function TypingAvatars({
 							/>
 						</Pressable>
 					) : (
-						<Pressable onPress={showTooltip} onLongPress={showTooltip}>
+						<Pressable
+							accessibilityRole='button'
+							accessibilityLabel={accessibilityLabels[index]}
+							accessibilityHint='Double tap to see everyone typing.'
+							onPress={showTooltip}
+							onLongPress={showTooltip}
+						>
 							<View style={styles.unknownAvatar}>
 								{Icons?.UserIcon ? (
 									<Icons.UserIcon
@@ -91,7 +102,14 @@ function TypingAvatars({
 				</View>
 			))}
 			{overflow > 0 ? (
-				<Pressable onPress={showTooltip} onLongPress={showTooltip} style={styles.overflow}>
+				<Pressable
+					accessibilityRole='button'
+					accessibilityLabel={`More people typing: ${overflow}`}
+					accessibilityHint='Double tap to see everyone typing.'
+					onPress={showTooltip}
+					onLongPress={showTooltip}
+					style={styles.overflow}
+				>
 					<View style={styles.overflowBadge}>
 						<Discord.Text variant='footnote/semibold' style={styles.overflowText}>
 							{`+${overflow}`}

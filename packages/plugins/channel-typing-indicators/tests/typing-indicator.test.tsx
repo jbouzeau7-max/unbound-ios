@@ -126,6 +126,17 @@ describe('typing indicators on channel rows', () => {
 		]);
 	});
 
+	test('exposes profile actions to accessibility services', () => {
+		typing.ids = { alice: 1, bob: 1 };
+
+		const buttons = renderRow()
+			.findAll('Pressable')
+			.filter((button) => button.props.accessibilityLabel);
+
+		expect(buttons.map((button) => button.props.accessibilityRole)).toEqual(['button', 'button']);
+		expect(buttons.map((button) => button.props.accessibilityLabel)).toEqual(['alice', 'bob']);
+	});
+
 	test('shows nothing while nobody is typing', () => {
 		expect(
 			renderRow()

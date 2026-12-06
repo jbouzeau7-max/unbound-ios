@@ -25,6 +25,14 @@ function bridgeOf(objc: ActivityBridge) {
 	return objc.getClass(BRIDGE_CLASS) ?? undefined;
 }
 
+function isListedActivity(value: unknown): value is ListedActivity {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+
+	const activity = value as Partial<ListedActivity>;
+
+	return typeof activity.id === 'string' && typeof activity.name === 'string';
+}
+
 function listed(objc: ActivityBridge): ListedActivity[] {
 	const bridge = bridgeOf(objc);
 	const text = bridge ? objc.call(bridge, 'activities') : undefined;
@@ -32,7 +40,7 @@ function listed(objc: ActivityBridge): ListedActivity[] {
 	try {
 		const parsed: ListedActivity[] = typeof text === 'string' ? JSON.parse(text) : [];
 
-		return Array.isArray(parsed) ? parsed : [];
+		return Array.isArray(parsed) ? parsed.filter(isListedActivity) : [];
 	} catch {
 		return [];
 	}

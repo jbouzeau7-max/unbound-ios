@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.11] - 2026-12-06
+
+### Changed
+
+- The typing avatars and overflow button expose their profile and tooltip actions to iOS accessibility services.
+
 ## [1.0.10] - 2026-11-26
 
 ### Fixed
