@@ -3,6 +3,7 @@ name: iOS Release
 on:
     push:
         tags: ['ios-v*']
+    workflow_dispatch:
 
 permissions:
     contents: read
