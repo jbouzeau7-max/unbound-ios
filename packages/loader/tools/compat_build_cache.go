@@ -60,6 +60,27 @@ func iosSourceForChannel(channel string) string {
 	}
 }
 
+func fetchIOSCompatBuild(ctx context.Context, channel, cache string) (compatBuilds, error) {
+	source := "appstore"
+	if channel == "testflight" {
+		source = "testflight"
+	} else if channel != "stable" {
+		return compatBuilds{}, fmt.Errorf("unknown iOS channel %q", channel)
+	}
+
+	apiKey := dkryptAPIKey()
+	if apiKey == "" {
+		return compatBuilds{}, errors.New("DKRYPT_API_KEY is required to download an iOS compatibility target; alternatively pass --ipa")
+	}
+
+	ipa, err := cachedIOSBuild(ctx, envOr("DKRYPT_BASE_URL", defaultDkryptURL), apiKey, source, filepath.Join(cache, "ios", source))
+	if err != nil {
+		return compatBuilds{}, fmt.Errorf("iOS %s build: %w", source, err)
+	}
+
+	return compatBuilds{ipa: ipa}, nil
+}
+
 func fetchCompatBuilds(ctx context.Context, channel, cache string, wanted compatFetch) (compatBuilds, error) {
 	if discordAndroidChannelRank(channel) < 0 {
 		return compatBuilds{}, fmt.Errorf("compat-scan fetches builds for stable, beta or alpha, not %q", channel)

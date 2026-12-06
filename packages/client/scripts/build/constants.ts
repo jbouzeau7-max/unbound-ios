@@ -43,17 +43,22 @@ export const API_URL = parse(apiUrlSchema, process.env.UNBOUND_API_URL);
 
 const compatPolicySchema = Type.Object({
 	minimumDiscordVersion: Type.Object({
-		android: Type.String({ pattern: '^\\d+\\.\\d+$' }),
 		ios: Type.String({ pattern: '^\\d+\\.\\d+$' }),
 	}),
 });
 
 const COMPAT_POLICY_PATH = join(__dirname, '..', '..', '..', 'loader', 'compat-policy.json');
 
-export const MINIMUM_DISCORD_VERSIONS = parse(
+const minimumDiscordVersions = parse(
 	compatPolicySchema,
 	JSON.parse(readFileSync(COMPAT_POLICY_PATH, 'utf8')),
 ).minimumDiscordVersion;
+
+// Keep the shared client's replacement shape without requiring an unsupported platform policy.
+export const MINIMUM_DISCORD_VERSIONS = {
+	ios: minimumDiscordVersions.ios,
+	android: minimumDiscordVersions.ios,
+};
 
 export const IGNORED_WARNINGS = ['PLUGIN_TIMINGS', 'EVAL', 'MISSING_NAME_OPTION_FOR_IIFE_EXPORT'];
 

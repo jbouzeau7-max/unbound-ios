@@ -3,48 +3,17 @@ import type { CommandOutput } from '@unbound-app/debugger-protocol/registry';
 import { join, resolve } from 'node:path';
 
 import {
-	ANDROID_FILES_DIRECTORY,
-	ANDROID_STAGING_DIRECTORY,
 	DISCORD_BUNDLE_ID,
 	IOS_CONTAINERS_DIRECTORY,
 	IOS_STAGING_DIRECTORY,
 } from '~/lib/device-paths';
-import type { AndroidTarget, IOSTarget } from '~/lib/device-target';
 import { ERROR_MARKER, readMarker } from '~/lib/pilot';
+import type { IOSTarget } from '~/lib/device-target';
 
-export const ANDROID_LOGS_DIRECTORY = `${ANDROID_FILES_DIRECTORY}/Unbound/Logs`;
-
-const ANDROID_LOGS_STAGING = `${ANDROID_STAGING_DIRECTORY}/ubd-logs`;
 const IOS_LOGS_STAGING = `${IOS_STAGING_DIRECTORY}/ubd-logs`;
 const FILE_MARKER = 'UBD_LOG_FILE=';
 
 export type LogPullOptions = { out: string };
-
-/**
- * @description Copies Unbound's on-device log files off a rooted Android device: they are staged as
- * root where adb can read them, since Discord's data is private, pulled with adb, then removed.
- * @param target The device.
- * @param options Where to write the files.
- * @returns Which files landed where, or the step that failed.
- */
-export async function pullAndroidLogs(
-	target: AndroidTarget,
-	options: LogPullOptions,
-): Promise<CommandOutput> {
-	const staged = await target.shell(androidStageScript());
-	const missing = staged.ok ? readMarker(staged.output, ERROR_MARKER) : void 0;
-
-	if (!staged.ok || missing) {
-		return { ok: false, text: missing ?? (staged.ok ? '' : staged.error) };
-	}
-
-	const directory = prepareOutput(options.out);
-	const pulled = await target.pull(`${ANDROID_LOGS_STAGING}/.`, directory);
-
-	await target.shell(`rm -rf ${ANDROID_LOGS_STAGING}`);
-
-	return pulled.ok ? describePulled(directory) : { ok: false, text: pulled.error };
-}
 
 /**
  * @description Copies Unbound's on-device log files off a jailbroken iPhone through `jb-p1lot`: they
@@ -84,20 +53,6 @@ export async function pullIOSLogs(
 	await target.shell(`rm -rf ${IOS_LOGS_STAGING}`);
 
 	return describePulled(directory);
-}
-
-/**
- * @description Builds the Android root script that copies the log folder somewhere adb can read it.
- * @returns The shell script, which prints why it failed when there are no logs.
- */
-export function androidStageScript(): string {
-	return [
-		`if [ ! -d ${ANDROID_LOGS_DIRECTORY} ]; then echo "${ERROR_MARKER}Discord has no Unbound log files yet. Launch Discord with this loader once, then retry."; exit 0; fi`,
-		`rm -rf ${ANDROID_LOGS_STAGING}`,
-		`cp -r ${ANDROID_LOGS_DIRECTORY} ${ANDROID_LOGS_STAGING}`,
-		`chmod 755 ${ANDROID_LOGS_STAGING}`,
-		`chmod 644 ${ANDROID_LOGS_STAGING}/*`,
-	].join(' && ');
 }
 
 /**
@@ -191,4 +146,4 @@ function listMarked(output: string, marker: string): string[] {
 		.filter(Boolean);
 }
 
-export default { pullAndroidLogs, pullIOSLogs };
+export default { pullIOSLogs };

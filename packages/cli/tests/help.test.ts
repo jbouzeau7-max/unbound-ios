@@ -65,3 +65,22 @@ describe('the ubd layout', () => {
 		expect(tools).toContain('device_install');
 	});
 });
+
+test('device help and MCP expose iOS only', () => {
+	const result = ubd('device');
+
+	expect(result.status).toBe(0);
+	expect(result.stdout).toContain('iPhone');
+	expect(result.stdout).not.toMatch(/adb|Android/);
+
+	for (const command of ['install', 'logs', 'pull', 'push', 'save', 'restore', 'reset']) {
+		const help = ubd('device', command, '--help');
+
+		expect(help.status).toBe(0);
+		expect(help.stdout).not.toContain('--serial');
+	}
+
+	expect(mcpTools().map((tool) => tool.name)).not.toContain('spans');
+	expect(ubd('debug', 'spans').status).toBe(2);
+	expect(ubd('device', 'install', '--serial', 'emulator-5554').status).toBe(2);
+});

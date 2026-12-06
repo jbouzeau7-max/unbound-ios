@@ -1,18 +1,19 @@
 package main
 
+// Historical workflow source contracts use the inert upstream snapshots.
+// Current fork CI and release behavior is tested in ../workflow-tests.
+
 import (
 	"encoding/json"
-	"net/url"
 	"os"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"runtime"
 	"strings"
 	"testing"
 )
 
-func TestLoaderVersionUsesReleasePleaseSemVer(t *testing.T) {
+func TestHistoricalUpstreamLoaderVersionUsesReleasePleaseSemVer(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -93,7 +94,7 @@ func TestLoaderVersionUsesReleasePleaseSemVer(t *testing.T) {
 		t.Fatal("loader release must not use the monorepo-wide bootstrap boundary")
 	}
 
-	workflow, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "release.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "docs", "upstream-workflows", "release.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +104,7 @@ func TestLoaderVersionUsesReleasePleaseSemVer(t *testing.T) {
 	}
 }
 
-func TestBuildWorkflowInstallsAutotoolsBeforeTweakBuild(t *testing.T) {
+func TestHistoricalUpstreamBuildWorkflowInstallsAutotoolsBeforeTweakBuild(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -111,7 +112,7 @@ func TestBuildWorkflowInstallsAutotoolsBeforeTweakBuild(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-ios.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-ios.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +153,7 @@ func TestBuildWorkflowInstallsAutotoolsBeforeTweakBuild(t *testing.T) {
 	}
 }
 
-func TestBuildWorkflowArchivesMatchingTweakSymbols(t *testing.T) {
+func TestHistoricalUpstreamBuildWorkflowArchivesMatchingTweakSymbols(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -160,7 +161,7 @@ func TestBuildWorkflowArchivesMatchingTweakSymbols(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-ios.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-ios.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +184,7 @@ func TestBuildWorkflowArchivesMatchingTweakSymbols(t *testing.T) {
 	}
 }
 
-func TestAndroidBuildArchivesMatchingNativeSymbols(t *testing.T) {
+func TestHistoricalUpstreamBuildWorkflowAllowsManualIPAInput(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -191,46 +192,7 @@ func TestAndroidBuildArchivesMatchingNativeSymbols(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-android.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	contents := string(workflow)
-	for _, required := range []string{
-		"unzip -q android/module/build/outputs/native-debug-symbols/release/native-debug-symbols.zip -d android-symbols",
-		"for abi in arm64-v8a x86_64; do",
-		"grep -q '\\.debug_info' <<< \"$sections\"",
-		`unzip -p "$module" "lib/$abi/libunbound.so" > "$library"`,
-		`test "$library_id" = "$symbols_id"`,
-		"git rev-parse HEAD > android-symbols/commit.txt",
-		"name: android symbols",
-		"path: packages/loader/android-symbols/",
-	} {
-		if !strings.Contains(contents, required) {
-			t.Fatalf("Android workflow is missing native symbol detail %q", required)
-		}
-	}
-
-	gradle, err := os.ReadFile(filepath.Join(root, "android", "module", "build.gradle.kts"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if !strings.Contains(string(gradle), `debugSymbolLevel = "FULL"`) {
-		t.Fatal("the release module build must keep full native debug symbols")
-	}
-}
-
-func TestBuildWorkflowAllowsManualIPAInput(t *testing.T) {
-	_, filename, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("could not locate test source")
-	}
-
-	root := filepath.Dir(filepath.Dir(filename))
-
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-build.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-build.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +215,7 @@ func TestBuildWorkflowAllowsManualIPAInput(t *testing.T) {
 	}
 }
 
-func TestBuildWorkflowSkipsDocumentationOnlyPushes(t *testing.T) {
+func TestHistoricalUpstreamBuildWorkflowSkipsDocumentationOnlyPushes(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -261,7 +223,7 @@ func TestBuildWorkflowSkipsDocumentationOnlyPushes(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-build.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-build.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +244,7 @@ func TestBuildWorkflowSkipsDocumentationOnlyPushes(t *testing.T) {
 	}
 }
 
-func TestBuildWorkflowCoordinatesBothPlatforms(t *testing.T) {
+func TestHistoricalUpstreamBuildWorkflowCoordinatesBothPlatforms(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -290,7 +252,7 @@ func TestBuildWorkflowCoordinatesBothPlatforms(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-build.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-build.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,7 +283,7 @@ func TestBuildWorkflowCoordinatesBothPlatforms(t *testing.T) {
 		}
 	}
 
-	iosWorkflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-ios.yml"))
+	iosWorkflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-ios.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -347,7 +309,7 @@ func TestBuildWorkflowCoordinatesBothPlatforms(t *testing.T) {
 		t.Fatal("Android and iOS builds must run in parallel after source resolution")
 	}
 
-	android, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-android.yml"))
+	android, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-android.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -370,7 +332,7 @@ func TestBuildWorkflowCoordinatesBothPlatforms(t *testing.T) {
 		}
 	}
 
-	pollWorkflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-release-poll.yml"))
+	pollWorkflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-release-poll.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,12 +352,12 @@ func TestBuildWorkflowCoordinatesBothPlatforms(t *testing.T) {
 		}
 	}
 
-	if _, err := os.Stat(filepath.Join(root, "..", "..", ".github", "workflows", "loader-remote-deploy.yml")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-remote-deploy.yml")); !os.IsNotExist(err) {
 		t.Fatal("the dkrypt repository-dispatch workflow must be removed")
 	}
 }
 
-func TestObtainiumConfigTracksTheRootedAndroidModule(t *testing.T) {
+func TestHistoricalUpstreamPullRequestWorkflowUsesPinnedCleanDiscordIPA(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -403,80 +365,7 @@ func TestObtainiumConfigTracksTheRootedAndroidModule(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	configBytes, err := os.ReadFile(filepath.Join(root, "obtainium.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var config struct {
-		ID                 string `json:"id"`
-		URL                string `json:"url"`
-		AdditionalSettings string `json:"additionalSettings"`
-	}
-	if err := json.Unmarshal(configBytes, &config); err != nil {
-		t.Fatal(err)
-	}
-
-	if config.ID != "app.unbound.android" || config.URL != "https://github.com/marioparaschiv/unbound" {
-		t.Fatalf("Obtainium config targets an unexpected app: %#v", config)
-	}
-
-	var settings struct {
-		APKFilterRegEx             string `json:"apkFilterRegEx"`
-		FilterReleaseTitlesByRegEx string `json:"filterReleaseTitlesByRegEx"`
-	}
-	if err := json.Unmarshal([]byte(config.AdditionalSettings), &settings); err != nil {
-		t.Fatal(err)
-	}
-
-	for title, wanted := range map[string]bool{
-		"Unbound 1.0.1 for Discord 350.8, Android":       true,
-		"Unbound 1.0.1 for Discord 351.12, Android beta": true,
-		"Unbound 1.0.1 for Discord 350.8, iOS":           false,
-		"v0.9.0":                                         false,
-	} {
-		if matched, err := regexp.MatchString(settings.FilterReleaseTitlesByRegEx, title); err != nil || matched != wanted {
-			t.Fatalf("Obtainium release filter %q on %q matched %v, want %v", settings.FilterReleaseTitlesByRegEx, title, matched, wanted)
-		}
-	}
-
-	matches, err := regexp.MatchString(settings.APKFilterRegEx, "app.unbound.android.xposed.apk")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if !matches {
-		t.Fatalf("Obtainium APK filter does not select the release module: %q", settings.APKFilterRegEx)
-	}
-
-	androidWorkflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-android.yml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for _, required := range []string{
-		"name=\"app.unbound.android.xposed.apk\"",
-		"ANDROID_SIGNING_KEYSTORE_BASE64",
-		"ANDROID_SIGNING_STORE_PASSWORD",
-		"ANDROID_SIGNING_KEY_ALIAS",
-		"ANDROID_SIGNING_KEY_PASSWORD",
-		"Android release signing secrets are required for Obtainium-compatible updates",
-	} {
-		if !strings.Contains(string(androidWorkflow), required) {
-			t.Fatalf("Android release workflow is missing Obtainium update support %q", required)
-		}
-	}
-}
-
-func TestPullRequestWorkflowUsesPinnedCleanDiscordIPA(t *testing.T) {
-	_, filename, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("could not locate test source")
-	}
-
-	root := filepath.Dir(filepath.Dir(filename))
-
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-ci.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-ci.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -498,7 +387,7 @@ func TestPullRequestWorkflowUsesPinnedCleanDiscordIPA(t *testing.T) {
 	}
 }
 
-func TestPullRequestWorkflowLeavesDiscordBuildsToTheReleaseGate(t *testing.T) {
+func TestHistoricalUpstreamPullRequestWorkflowLeavesDiscordBuildsToTheReleaseGate(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -506,7 +395,7 @@ func TestPullRequestWorkflowLeavesDiscordBuildsToTheReleaseGate(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-ci.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-ci.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -518,7 +407,7 @@ func TestPullRequestWorkflowLeavesDiscordBuildsToTheReleaseGate(t *testing.T) {
 	}
 }
 
-func TestStableReleasePublishesLoaderUpdateRecords(t *testing.T) {
+func TestHistoricalUpstreamStableReleasePublishesLoaderUpdateRecords(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -526,7 +415,7 @@ func TestStableReleasePublishesLoaderUpdateRecords(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-build.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-build.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -574,7 +463,7 @@ func TestStableReleasePublishesLoaderUpdateRecords(t *testing.T) {
 	}
 
 	for _, workflowName := range []string{"ios.yml", "android.yml"} {
-		workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-"+workflowName))
+		workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-"+workflowName))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -668,14 +557,14 @@ func TestLoaderReleasePublisherCannotBypassBatchSemverGate(t *testing.T) {
 	}
 }
 
-func TestLoaderReleasesUseTheirOwnTagNamespace(t *testing.T) {
+func TestHistoricalUpstreamLoaderReleasesUseTheirOwnTagNamespace(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
 	}
 
 	root := filepath.Dir(filepath.Dir(filename))
-	workflows := filepath.Join(root, "..", "..", ".github", "workflows")
+	workflows := filepath.Join(root, "..", "..", "docs", "upstream-workflows")
 
 	build, err := os.ReadFile(filepath.Join(workflows, "loader-build.yml"))
 	if err != nil {
@@ -706,7 +595,7 @@ func TestLoaderReleasesUseTheirOwnTagNamespace(t *testing.T) {
 	}
 }
 
-func TestPullRequestBuildGrantsWhatTheNestedBuildJobsDeclare(t *testing.T) {
+func TestHistoricalUpstreamPullRequestBuildGrantsWhatTheNestedBuildJobsDeclare(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -714,7 +603,7 @@ func TestPullRequestBuildGrantsWhatTheNestedBuildJobsDeclare(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-ci.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-ci.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -735,13 +624,13 @@ func TestPullRequestBuildGrantsWhatTheNestedBuildJobsDeclare(t *testing.T) {
 	}
 }
 
-func TestLoaderWorkflowsCacheTheirSlowestInputs(t *testing.T) {
+func TestHistoricalUpstreamLoaderWorkflowsCacheTheirSlowestInputs(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
 	}
 
-	workflows := filepath.Join(filepath.Dir(filepath.Dir(filename)), "..", "..", ".github", "workflows")
+	workflows := filepath.Join(filepath.Dir(filepath.Dir(filename)), "..", "..", "docs", "upstream-workflows")
 	read := func(name string) string {
 		contents, err := os.ReadFile(filepath.Join(workflows, name))
 		if err != nil {
@@ -751,7 +640,7 @@ func TestLoaderWorkflowsCacheTheirSlowestInputs(t *testing.T) {
 		return string(contents)
 	}
 
-	setupGo, err := os.ReadFile(filepath.Join(workflows, "..", "actions", "setup-go-tools", "action.yml"))
+	setupGo, err := os.ReadFile(filepath.Join(filepath.Dir(filepath.Dir(filename)), "..", "..", ".github", "actions", "setup-go-tools", "action.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -790,7 +679,7 @@ func TestLoaderWorkflowsCacheTheirSlowestInputs(t *testing.T) {
 	}
 }
 
-func TestCompatScanCoversEveryDiscordChannel(t *testing.T) {
+func TestHistoricalUpstreamCompatScanCoversEveryDiscordChannel(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -798,7 +687,7 @@ func TestCompatScanCoversEveryDiscordChannel(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "discord-compat.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "discord-compat.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -877,120 +766,13 @@ func readObtainiumConfig(t *testing.T, name string) obtainiumTestConfig {
 	return config
 }
 
-func TestObtainiumConfigsTrackOneDiscordChannelEach(t *testing.T) {
-	releases := map[string]string{
-		"stable": "Unbound 1.0.1 for Discord 350.8, Android",
-		"beta":   "Unbound 1.0.1 for Discord 351.12, Android beta",
-		"alpha":  "Unbound 1.0.1 for Discord 352.8, Android alpha",
-	}
-	others := []string{"Unbound 1.0.1 for Discord 350.8, iOS", "Unbound 1.0.1 for Discord 351.0 (118370), iOS TestFlight", "loader-latest", "Unbound loader (latest)", "v0.9.0"}
-	assets := map[string]string{"stable": "Unbound.apks", "beta": "Unbound-beta.apks", "alpha": "Unbound-alpha.apks"}
-
-	for channel := range releases {
-		config := readObtainiumConfig(t, "obtainium-"+channel+".json")
-		if config.ID != "com.discord" || config.URL != "https://github.com/marioparaschiv/unbound" {
-			t.Fatalf("the %s Obtainium config targets an unexpected app: %+v", channel, config)
-		}
-
-		if !config.Settings.FallbackToOlderReleases || config.Settings.SortMethodChoice != "date" {
-			t.Fatalf("the %s Obtainium config must look past newer releases of other channels: %+v", channel, config.Settings)
-		}
-
-		if config.Settings.IncludePrereleases != (channel != "stable") {
-			t.Fatalf("the %s Obtainium config includes prereleases=%t", channel, config.Settings.IncludePrereleases)
-		}
-
-		titles := regexp.MustCompile(config.Settings.FilterReleaseTitlesByRegEx)
-		apks := regexp.MustCompile(config.Settings.APKFilterRegEx)
-
-		for other, release := range releases {
-			if titles.MatchString(release) != (other == channel) {
-				t.Fatalf("the %s Obtainium release filter matched %q=%t", channel, release, other == channel)
-			}
-
-			if apks.MatchString(assets[other]) != (other == channel) {
-				t.Fatalf("the %s Obtainium APK filter matched %q=%t", channel, assets[other], other == channel)
-			}
-		}
-
-		for _, release := range others {
-			if titles.MatchString(release) {
-				t.Fatalf("the %s Obtainium release filter matched %q", channel, release)
-			}
-		}
-
-		if apks.MatchString("app.unbound.android.xposed.apk") {
-			t.Fatalf("the %s Obtainium config would install the Xposed module", channel)
-		}
-	}
-
-	module := readObtainiumConfig(t, "obtainium.json")
-	if !module.Settings.FallbackToOlderReleases || module.Settings.IncludePrereleases {
-		t.Fatalf("the module config must skip the rolling and prerelease releases: %+v", module.Settings)
-	}
-}
-
-func TestObtainiumLinksMatchTheirConfigs(t *testing.T) {
+func TestHistoricalUpstreamAndroidChannelsReleaseLikeTestflight(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
 	}
 
-	root := filepath.Dir(filepath.Dir(filename))
-	link := regexp.MustCompile(`obtainium://app/([^)\s"']+)`)
-
-	for _, document := range []string{filepath.Join(root, "README.md"), filepath.Join(root, "..", "..", "docs", "user", "installing.mdx")} {
-		contents, err := os.ReadFile(document)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		found := map[string]bool{}
-
-		for _, match := range link.FindAllStringSubmatch(string(contents), -1) {
-			decoded, err := url.PathUnescape(match[1])
-			if err != nil {
-				t.Fatalf("%s has an undecodable Obtainium link: %v", document, err)
-			}
-
-			var linked map[string]any
-			if err := json.Unmarshal([]byte(decoded), &linked); err != nil {
-				t.Fatalf("%s links Obtainium to invalid JSON %q", document, decoded)
-			}
-
-			matched := ""
-
-			for _, name := range []string{"obtainium.json", "obtainium-stable.json", "obtainium-beta.json", "obtainium-alpha.json"} {
-				var config map[string]any
-				if err := json.Unmarshal(readObtainiumConfig(t, name).raw, &config); err != nil {
-					t.Fatal(err)
-				}
-
-				if reflect.DeepEqual(config, linked) {
-					matched = name
-				}
-			}
-
-			if matched == "" {
-				t.Fatalf("%s has an Obtainium link that matches no config: %s", document, decoded)
-			}
-
-			found[matched] = true
-		}
-
-		if len(found) != 4 {
-			t.Fatalf("%s links %d of the 4 Obtainium configs", document, len(found))
-		}
-	}
-}
-
-func TestAndroidChannelsReleaseLikeTestflight(t *testing.T) {
-	_, filename, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("could not locate test source")
-	}
-
-	workflows := filepath.Join(filepath.Dir(filepath.Dir(filename)), "..", "..", ".github", "workflows")
+	workflows := filepath.Join(filepath.Dir(filepath.Dir(filename)), "..", "..", "docs", "upstream-workflows")
 	read := func(name string) string {
 		contents, err := os.ReadFile(filepath.Join(workflows, name))
 		if err != nil {
@@ -1072,14 +854,14 @@ func TestAndroidChannelsReleaseLikeTestflight(t *testing.T) {
 	}
 }
 
-func TestPullRequestCommentListsBothPlatforms(t *testing.T) {
+func TestHistoricalUpstreamPullRequestCommentListsBothPlatforms(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
 	}
 
 	repository := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(filename))))
-	workflows := filepath.Join(repository, ".github", "workflows")
+	workflows := filepath.Join(repository, "docs", "upstream-workflows")
 
 	files := map[string][]string{
 		"loader-ci.yml":      {"needs.build.outputs.deb_url", "needs.build.outputs.ipa_url", "needs.build.outputs.module_url", "needs.build.outputs.patched_url"},
@@ -1100,7 +882,7 @@ func TestPullRequestCommentListsBothPlatforms(t *testing.T) {
 	}
 }
 
-func TestDkryptIsOnlyReachedThroughTheAction(t *testing.T) {
+func TestHistoricalUpstreamDkryptIsOnlyReachedThroughTheAction(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -1108,7 +890,7 @@ func TestDkryptIsOnlyReachedThroughTheAction(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflows, err := filepath.Glob(filepath.Join(root, "..", "..", ".github", "workflows", "*.yml"))
+	workflows, err := filepath.Glob(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "*.yml"))
 	if err != nil || len(workflows) == 0 {
 		t.Fatalf("no workflows found: %v", err)
 	}

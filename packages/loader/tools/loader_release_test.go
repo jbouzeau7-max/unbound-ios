@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func TestPublishLoaderReleasesSendsBothPlatformRequests(t *testing.T) {
+func TestPublishLoaderReleasesSendsOnlyIOSRequests(t *testing.T) {
 	requests := map[string]loaderReleasePublishRequest{}
 
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -48,22 +48,21 @@ func TestPublishLoaderReleasesSendsBothPlatformRequests(t *testing.T) {
 	defer server.Close()
 
 	result, err := publishLoaderReleases(context.Background(), loaderReleaseBatchConfig{
-		endpoint:   server.URL + "/api/v1/loader/releases",
-		apiKey:     "ci-key",
-		version:    "1.0.1",
-		iosURL:     "https://github.com/marioparaschiv/unbound/releases/download/v352.0/Unbound.deb",
-		androidURL: "https://github.com/marioparaschiv/unbound/releases/download/v352.0/Unbound.apk",
-		changelog:  "Loader version 1.0.1 adds native bridge validation.",
+		endpoint:  server.URL + "/api/v1/loader/releases",
+		apiKey:    "ci-key",
+		version:   "1.0.1",
+		iosURL:    "https://github.com/marioparaschiv/unbound/releases/download/v352.0/Unbound.deb",
+		changelog: "Loader version 1.0.1 adds native bridge validation.",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if strings.Join(result.published, ",") != "ios,android" {
-		t.Fatalf("published = %v, want both platforms", result.published)
+	if strings.Join(result.published, ",") != "ios" {
+		t.Fatalf("published = %v, want iOS", result.published)
 	}
 
-	for _, platform := range []string{"ios", "android"} {
+	for _, platform := range []string{"ios"} {
 		body, exists := requests[platform]
 		if !exists || body.Version != "1.0.1" {
 			t.Fatalf("unexpected %s request: %#v", platform, body)
@@ -89,11 +88,10 @@ func TestPublishLoaderReleasesSkipsUnchangedVersions(t *testing.T) {
 	defer server.Close()
 
 	result, err := publishLoaderReleases(context.Background(), loaderReleaseBatchConfig{
-		endpoint:   server.URL + "/api/v1/loader/releases",
-		apiKey:     "ci-key",
-		version:    "1.0.1",
-		iosURL:     "https://example.com/Unbound.deb",
-		androidURL: "https://example.com/Unbound.apk",
+		endpoint: server.URL + "/api/v1/loader/releases",
+		apiKey:   "ci-key",
+		version:  "1.0.1",
+		iosURL:   "https://example.com/Unbound.deb",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -137,14 +135,13 @@ func TestPublishLoaderReleasesReadsChangelogFile(t *testing.T) {
 		"--api-url", server.URL + "/api/v1/loader/releases",
 		"--version", "1.0.1",
 		"--ios-url", "https://example.com/Unbound.deb",
-		"--android-url", "https://example.com/Unbound.apk",
 		"--changelog-file", changelogPath,
 	}); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func TestPublishLoaderReleasesPreflightsBothPlatforms(t *testing.T) {
+func TestPublishLoaderReleasesPreflightsIOS(t *testing.T) {
 	for _, test := range []struct {
 		name          string
 		version       string
@@ -153,7 +150,7 @@ func TestPublishLoaderReleasesPreflightsBothPlatforms(t *testing.T) {
 		wantSkipped   string
 	}{
 		{
-			name:    "stale candidate skips both platforms",
+			name:    "stale candidate skips iOS",
 			version: "1.0.2",
 			latest: map[string]string{
 				"ios":     "1.0.3",
@@ -168,10 +165,9 @@ func TestPublishLoaderReleasesPreflightsBothPlatforms(t *testing.T) {
 				"ios":     "1.0.2",
 				"android": "1.0.1",
 			},
-			wantPublished: []string{"android"},
 		},
 		{
-			name:    "equal versions skip both platforms",
+			name:    "equal versions skip iOS",
 			version: "1.0.2",
 			latest: map[string]string{
 				"ios":     "1.0.2",
@@ -179,13 +175,13 @@ func TestPublishLoaderReleasesPreflightsBothPlatforms(t *testing.T) {
 			},
 		},
 		{
-			name:    "new version is published to both platforms",
+			name:    "new version is published to iOS",
 			version: "1.0.2",
 			latest: map[string]string{
 				"ios":     "1.0.1",
 				"android": "1.0.1",
 			},
-			wantPublished: []string{"ios", "android"},
+			wantPublished: []string{"ios"},
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -219,12 +215,11 @@ func TestPublishLoaderReleasesPreflightsBothPlatforms(t *testing.T) {
 			defer server.Close()
 
 			result, err := publishLoaderReleases(context.Background(), loaderReleaseBatchConfig{
-				endpoint:   server.URL + "/api/v1/loader/releases",
-				apiKey:     "ci-key",
-				version:    test.version,
-				iosURL:     "https://example.com/Unbound.deb",
-				androidURL: "https://example.com/Unbound.apk",
-				changelog:  "Loader semantic changes.",
+				endpoint:  server.URL + "/api/v1/loader/releases",
+				apiKey:    "ci-key",
+				version:   test.version,
+				iosURL:    "https://example.com/Unbound.deb",
+				changelog: "Loader semantic changes.",
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -238,7 +233,7 @@ func TestPublishLoaderReleasesPreflightsBothPlatforms(t *testing.T) {
 				t.Fatalf("published = %v, want %v", result.published, test.wantPublished)
 			}
 
-			for _, platform := range []string{"ios", "android"} {
+			for _, platform := range []string{"ios"} {
 				if getCounts[platform] != 1 {
 					t.Fatalf("%s GET count = %d, want 1", platform, getCounts[platform])
 				}
@@ -261,10 +256,9 @@ func TestPublishLoaderReleasesPreflightsBothPlatforms(t *testing.T) {
 
 func TestPublishLoaderReleasesRejectsConfigurationAndAPIErrors(t *testing.T) {
 	config := loaderReleaseBatchConfig{
-		endpoint:   "https://unbound.rip/api/v1/loader/releases",
-		version:    "1.0.1",
-		iosURL:     "https://example.com/Unbound.deb",
-		androidURL: "https://example.com/Unbound.apk",
+		endpoint: "https://unbound.rip/api/v1/loader/releases",
+		version:  "1.0.1",
+		iosURL:   "https://example.com/Unbound.deb",
 	}
 	if _, err := publishLoaderReleases(context.Background(), config); err == nil || !strings.Contains(err.Error(), "UNBOUND_API_KEY") {
 		t.Fatalf("expected a missing-key error, got %v", err)
@@ -297,7 +291,6 @@ func TestPublishLoaderReleasesRejectsConfigurationAndAPIErrors(t *testing.T) {
 	config.endpoint = server.URL + "/api/v1/loader/releases"
 	config.iosURL = "https://example.com/Unbound.deb"
 
-	config.androidURL = "https://example.com/Unbound.apk"
 	if _, err := publishLoaderReleases(context.Background(), config); err == nil || !strings.Contains(err.Error(), "HTTP 403") {
 		t.Fatalf("expected API authorization failure, got %v", err)
 	}
@@ -314,18 +307,17 @@ func TestPublishLoaderReleasesDryRunPostsNothing(t *testing.T) {
 	defer server.Close()
 
 	result, err := publishLoaderReleases(context.Background(), loaderReleaseBatchConfig{
-		endpoint:   server.URL + "/api/v1/loader/releases",
-		version:    "1.0.1",
-		iosURL:     "https://example.com/loader.deb",
-		androidURL: "https://example.com/loader.apk",
-		dryRun:     true,
+		endpoint: server.URL + "/api/v1/loader/releases",
+		version:  "1.0.1",
+		iosURL:   "https://example.com/loader.deb",
+		dryRun:   true,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if strings.Join(result.published, ",") != "ios,android" {
-		t.Fatalf("published = %v, want both platforms listed", result.published)
+	if strings.Join(result.published, ",") != "ios" {
+		t.Fatalf("published = %v, want iOS listed", result.published)
 	}
 }
 

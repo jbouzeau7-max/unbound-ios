@@ -211,12 +211,19 @@ export abstract class Addons<I extends object> extends AddonSelection<I> {
 				assertTextDigest(bundle, digest);
 			}
 
-			const installedTrust = this.getAddon(manifest.id)?.manifest.trust;
-			const trusted = verifySignature(manifest, bundle, installedTrust);
+			const existing = this.getAddon(manifest.id);
+			const trusted = verifySignature(manifest, bundle, existing?.manifest.trust);
 
-			await this.persist(bundle, trusted, bytecode, files);
+			if (existing) {
+				const result = await this.reload(existing, bundle, trusted, bytecode, files);
 
-			this.register(bundle, trusted);
+				if (!result.ok) {
+					throw result.error;
+				}
+			} else {
+				await this.persist(bundle, trusted, bytecode, files);
+				this.register(bundle, trusted);
+			}
 
 			return this.installed(manifest.id, url);
 		} catch (error) {
@@ -263,10 +270,21 @@ export abstract class Addons<I extends object> extends AddonSelection<I> {
 		}
 
 		try {
+			if (update.id !== resolved.id) {
+				throw new Error(`Release ${update.id} does not target ${resolved.id}.`);
+			}
+
 			const [manifest, bundle] = await Promise.all([
 				this.fetchManifest(update.manifestUrl),
 				downloadBundle(update.bundleUrl),
 			]);
+
+			if (manifest.id !== resolved.id || manifest.version !== update.version) {
+				throw new Error(
+					`Release ${resolved.id}@${update.version} returned manifest ${manifest.id}@${manifest.version}.`,
+				);
+			}
+
 			const [bytecode, files] = await Promise.all([
 				this.fetchBytecode(manifest, update.bundleUrl),
 				downloadAddonFiles(

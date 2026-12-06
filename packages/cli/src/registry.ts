@@ -25,7 +25,6 @@ import resetCommand from '~/commands/device/reset';
 import unusedCommand from '~/commands/i18n/unused';
 import crashCommand from '~/commands/debug/crash';
 import routeCommand from '~/commands/debug/route';
-import spansCommand from '~/commands/debug/spans';
 import startCommand from '~/commands/debug/start';
 import traceCommand from '~/commands/debug/trace';
 import viewsCommand from '~/commands/debug/views';
@@ -98,11 +97,11 @@ export const authGroup: CommandGroup = {
 	sections: [{ title: 'Session', entries: [loginCommand, logoutCommand] }],
 };
 
-/** `ubd device`: the phone over adb or jb-p1lot, without the bridge. */
+/** `ubd device`: the iPhone over jb-p1lot, without the bridge. */
 export const deviceGroup: CommandGroup = {
 	name: 'device',
-	summary: 'Install, read logs and snapshot state over adb or USB.',
-	hint: 'No bridge needed. Android over adb by default (--serial picks one); --ios or --udid for a jailbroken iPhone.',
+	summary: 'Install, read logs and snapshot iOS state over USB.',
+	hint: 'No debugger bridge needed. Uses a jailbroken iPhone through jb-p1lot; --udid picks one.',
 	toolPrefix: true,
 	sections: [
 		{ title: 'Addons', entries: [installCommand] },
@@ -142,7 +141,7 @@ export const debugGroup: CommandGroup = {
 		{ title: 'Discord modules', entries: [modulesCommand, traceCommand] },
 		{
 			title: 'Native',
-			entries: [viewsCommand, inspectCommand, spansCommand, hookCommand, gestureCommand],
+			entries: [viewsCommand, inspectCommand, hookCommand, gestureCommand],
 		},
 		{ title: 'Performance', entries: [profileCommand, timingCommand] },
 	],

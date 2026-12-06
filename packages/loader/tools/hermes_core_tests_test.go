@@ -81,7 +81,8 @@ func TestHermesCoreTestsRejectAMismatchedCheckout(t *testing.T) {
 	}
 }
 
-func TestHermesCoreTestsUseTheTagCIBuilds(t *testing.T) {
+// The archived full Hermes job must stay aligned with the retained core-test tool.
+func TestHistoricalUpstreamHermesCoreTestsUseTheTagCIBuilds(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -89,7 +90,7 @@ func TestHermesCoreTestsUseTheTagCIBuilds(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-core.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-core.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}

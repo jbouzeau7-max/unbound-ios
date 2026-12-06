@@ -7,7 +7,6 @@ import { Type, safeParse, type Static } from '@unbound-app/contracts/schema';
 
 const ENVIRONMENT_FILE = 'environment.json';
 const IOS_TWEAK_DIRECTORY = '/var/jb/Library/MobileSubstrate/DynamicLibraries';
-const ANDROID_MODULES = ['app.unbound.android'];
 const SHA256 = /\b([0-9a-f]{64})\b/;
 
 export const deviceEnvironmentSchema = Type.Object({
@@ -79,7 +78,7 @@ export function parseDigest(output: string): string {
 }
 
 /**
- * @description Hashes the loader binary the device runs, from the host: the tweak dylib on iOS, the LSPosed module's APK on Android.
+ * @description Hashes the loader binary the device runs, from the host: the iOS tweak dylib.
  * @param target The device.
  * @param run Runs a host command.
  * @param origin The loader file the loader reports, such as `Unbound.dylib`.
@@ -90,33 +89,18 @@ export async function loaderDigest(
 	run: CommandRunner,
 	origin: string,
 ): Promise<string> {
-	if (target.kind === 'ios') {
-		if (!/^[\w.-]+\.dylib$/.test(origin)) return '';
+	if (!/^[\w.-]+\.dylib$/.test(origin)) return '';
 
-		const { stdout } = await run([
-			'jb-p1lot',
-			'shell_exec',
-			'--device',
-			target.udid,
-			'--command',
-			`/var/jb/usr/bin/sha256sum ${IOS_TWEAK_DIRECTORY}/${origin}`,
-		]);
+	const { stdout } = await run([
+		'jb-p1lot',
+		'shell_exec',
+		'--device',
+		target.udid,
+		'--command',
+		`/var/jb/usr/bin/sha256sum ${IOS_TWEAK_DIRECTORY}/${origin}`,
+	]);
 
-		return parseDigest(stdout);
-	}
-
-	const serial = target.serial ? ['-s', target.serial] : [];
-
-	for (const module of ANDROID_MODULES) {
-		const { stdout } = await run(['adb', ...serial, 'shell', 'pm', 'path', module]);
-		const path = /package:(\S+)/.exec(stdout)?.[1];
-
-		if (!path) continue;
-
-		return parseDigest((await run(['adb', ...serial, 'shell', 'sha256sum', path])).stdout);
-	}
-
-	return '';
+	return parseDigest(stdout);
 }
 
 /**

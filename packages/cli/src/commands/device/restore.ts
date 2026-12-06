@@ -13,7 +13,7 @@ const schema = Type.Object({
 const restoreCommand: CommandDefinition<typeof schema> = {
 	name: 'restore',
 	description:
-		"Replace Discord's Unbound folder on a rooted Android device or a jailbroken iPhone with a snapshot " +
+		"Replace Discord's Unbound folder on a jailbroken iPhone with a snapshot " +
 		'`save` took. The replaced folder stays on the device.',
 	summary: 'Put a saved snapshot back on the device.',
 	mcp: true,

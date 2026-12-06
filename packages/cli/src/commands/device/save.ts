@@ -13,7 +13,7 @@ const schema = Type.Object({
 const saveCommand: CommandDefinition<typeof schema> = {
 	name: 'save',
 	description:
-		"Copy Discord's Unbound folder off a rooted Android device or a jailbroken iPhone as a named " +
+		"Copy Discord's Unbound folder off a jailbroken iPhone as a named " +
 		'snapshot on this computer, to put back later with `restore`.',
 	summary: "Snapshot the device's Unbound state to this computer.",
 	mcp: true,

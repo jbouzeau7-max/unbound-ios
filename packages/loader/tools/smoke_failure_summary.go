@@ -92,10 +92,7 @@ func runSmokeFailureSummary(args []string) error {
 		return errors.New("usage: smoke-failure-summary --artifacts <dir> --output <file>")
 	}
 
-	log := readOptional(filepath.Join(*artifacts, "android-log.txt"))
-	if log == "" {
-		log = readOptional(filepath.Join(*artifacts, "ios-log.txt"))
-	}
+	log := readOptional(filepath.Join(*artifacts, "ios-log.txt"))
 
 	summary := renderSmokeFailureSummary(readOptional(filepath.Join(*artifacts, "report.md")), log)
 	if err := os.WriteFile(*output, []byte(summary+readOptional(filepath.Join(*artifacts, "comparison.md"))), 0o644); err != nil {

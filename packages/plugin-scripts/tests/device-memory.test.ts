@@ -4,7 +4,6 @@ import {
 	describeMemory,
 	describeSpringBoard,
 	largestGrowers,
-	parseAndroidPss,
 	settledDiscordMemory,
 	parseIOSFootprint,
 	parseProcessMemory,
@@ -20,13 +19,6 @@ test('reads Discord itself from the process list, not its extensions', () => {
 
 	expect(parseIOSFootprint(output)).toBe(294.7);
 	expect(parseIOSFootprint('{"processes":[]}')).toBeUndefined();
-});
-
-test('reads the total PSS from dumpsys meminfo', () => {
-	expect(parseAndroidPss('           TOTAL PSS:   562557            TOTAL RSS:   697872')).toBe(
-		549,
-	);
-	expect(parseAndroidPss('No process found')).toBeUndefined();
 });
 
 test('describes the change over a run', () => {
@@ -74,15 +66,17 @@ test('reads SpringBoard and flags it above the warning level', () => {
 });
 
 test('reads Discord memory as the lowest of several samples', async () => {
-	const readings = ['TOTAL PSS: 800000', 'TOTAL PSS: 760000', 'TOTAL PSS: 790000'];
+	const readings = [800, 760, 790].map((footprintMB) =>
+		JSON.stringify({ processes: [{ name: 'Discord', footprintMB }] }),
+	);
 	const memory = await settledDiscordMemory(
-		{ kind: 'android' },
+		{ kind: 'ios', udid: 'phone' },
 		async () => ({ ok: true, stdout: readings.shift() ?? '', stderr: '' }),
 		async () => {},
 	);
 
 	expect(memory).toEqual({
-		lowMB: Math.round(760000 / 1024),
-		highMB: Math.round(800000 / 1024),
+		lowMB: 760,
+		highMB: 800,
 	});
 });

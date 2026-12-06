@@ -93,25 +93,22 @@ func runCompatScan(args []string) error {
 		return err
 	}
 
-	if *ipa == "" && len(apks) == 0 && discordAndroidChannelRank(*channel) < 0 {
+	if len(apks) > 0 || *androidVersion != "" || *androidJar != "" || *androidFramework != "" {
+		return errAndroidUnsupported
+	}
+
+	if *ipa == "" && *channel != "stable" && *channel != "testflight" {
 		return errNoCompatTarget
 	}
 
-	if discordAndroidChannelRank(*channel) >= 0 && (*ipa == "" || len(apks) == 0) {
-		builds, err := fetchCompatBuilds(context.Background(), *channel, *cache, compatFetch{android: len(apks) == 0, ios: *ipa == ""})
+	if *ipa == "" && (*channel == "stable" || *channel == "testflight") {
+		builds, err := fetchIOSCompatBuild(context.Background(), *channel, *cache)
 		if err != nil {
 			return err
 		}
 
 		if *ipa == "" {
 			*ipa = builds.ipa
-		}
-
-		if len(apks) == 0 {
-			apks = stringList{builds.apk}
-			if *androidVersion == "" {
-				*androidVersion = builds.androidVersion
-			}
 		}
 	}
 

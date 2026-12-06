@@ -5,8 +5,8 @@ import { failure } from '~/lib/command-error';
 
 import type saveCommand from './save';
 
-const handler: CommandHandler<typeof saveCommand.schema> = async ({ name, serial, ios, udid }) => {
-	const target = await openDeviceTarget({ serial, ios, udid });
+const handler: CommandHandler<typeof saveCommand.schema> = async ({ name, ios, udid }) => {
+	const target = await openDeviceTarget({ ios, udid });
 
 	if ('error' in target) {
 		return failure(target.code, target.error);

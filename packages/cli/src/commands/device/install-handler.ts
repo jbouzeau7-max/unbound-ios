@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { devicePlatform, openDeviceTarget } from '~/lib/device-target';
-import { installOnAndroid } from '~/lib/android-install';
 import type { CommandHandler } from '~/lib/lazy-handler';
 import { readPluginPayload } from '~/lib/plugin-install';
 import { resolveAddonTarget } from '~/lib/addon-target';
@@ -17,12 +16,11 @@ const BUILD_TIMEOUT_MS = 300_000;
 const handler: CommandHandler<typeof installCommand.schema> = async ({
 	addon: addonTarget,
 	build,
-	serial,
 	ios,
 	udid,
 	restart,
 }) => {
-	const platform = devicePlatform({ serial, ios, udid });
+	const platform = devicePlatform({ ios, udid });
 
 	if (typeof platform !== 'string') {
 		return failure(platform.code, platform.error);
@@ -46,15 +44,13 @@ const handler: CommandHandler<typeof installCommand.schema> = async ({
 			return { ok: false, text: plugin.error };
 		}
 
-		const target = await openDeviceTarget({ serial, ios, udid });
+		const target = await openDeviceTarget({ ios, udid });
 
 		if ('error' in target) {
 			return failure(target.code, target.error);
 		}
 
-		return await (target.platform === 'ios'
-			? installOnIOS(plugin, target, { restart })
-			: installOnAndroid(plugin, target, { restart }));
+		return await installOnIOS(plugin, target, { restart });
 	} finally {
 		rmSync(staging, { recursive: true, force: true });
 	}

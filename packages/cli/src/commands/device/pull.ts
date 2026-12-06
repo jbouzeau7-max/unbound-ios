@@ -24,9 +24,8 @@ const schema = Type.Object({
 const pullCommand: CommandDefinition<typeof schema> = {
 	name: 'pull',
 	description:
-		"Copy a file or folder out of Discord's data on a rooted Android device (adb as root) or a " +
-		'jailbroken iPhone (jb-p1lot) to this computer. Relative paths start in the folder that holds ' +
-		'`Unbound`, so one path works on both platforms.',
+		"Copy a file or folder out of Discord's data on a jailbroken iPhone (jb-p1lot) to this computer. " +
+		'Relative paths start in the folder that holds `Unbound`.',
 	summary: "Copy a file or folder from Discord's data to this computer.",
 	mcp: true,
 	schema,

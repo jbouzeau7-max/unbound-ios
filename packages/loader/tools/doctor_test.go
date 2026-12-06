@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"path/filepath"
 	"testing"
 )
 
@@ -47,20 +46,6 @@ func doctorResultFor(t *testing.T, results []doctorResult, name string) doctorRe
 	return doctorResult{}
 }
 
-func TestDoctorFindsThePinnedNDKInTheDefaultSDK(t *testing.T) {
-	sdk := filepath.Join("/home", "Library", "Android", "sdk")
-	environment := fakeDoctorEnvironment(nil, nil, []string{sdk, filepath.Join(sdk, "ndk", "27.3.13750724")})
-
-	results := runDoctorChecks(doctorChecks(environment), environment)
-	if !doctorResultFor(t, results, "Android SDK").ok || !doctorResultFor(t, results, "Android NDK 27.3.13750724").ok {
-		t.Fatal("the SDK and NDK in ~/Library/Android/sdk were not found")
-	}
-
-	if doctorResultFor(t, results, "DKRYPT_API_KEY").ok {
-		t.Fatal("an unset dkrypt key passed")
-	}
-}
-
 func TestDoctorOnlyFailsOptionalChecksWhenStrict(t *testing.T) {
 	required := []string{"git", "go", "unzip", "bun", "otool", "gmake", "ldid", "xcodebuild", "codesign"}
 	environment := fakeDoctorEnvironment(required, nil, nil)
@@ -71,12 +56,6 @@ func TestDoctorOnlyFailsOptionalChecksWhenStrict(t *testing.T) {
 	}
 
 	if failures := doctorFailures(results, true); failures == 0 {
-		t.Fatal("strict mode ignored the missing Android tools")
-	}
-}
-
-func TestDoctorReadsTheNDKVersionFromTheModuleBuild(t *testing.T) {
-	if got := pinnedNDKVersion(filepath.Join("..", "android", "module", "build.gradle.kts")); got == "" {
-		t.Fatal("the module build has no pinned NDK version")
+		t.Fatal("strict mode ignored missing optional tools")
 	}
 }

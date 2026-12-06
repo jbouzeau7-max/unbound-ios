@@ -5,7 +5,7 @@ import type { MeasuredCheck } from '~/compare-device-matrix';
 import { listCalls, renderSummary, runFailed } from '~/run-device-matrix';
 
 const phone = { name: 'iPhone SE', port: 9090, udid: 'abc' };
-const emulator = { name: 'Android Emulator', port: 9091, serial: 'emulator-5554' };
+const emulator = { name: 'iPhone 15', port: 9091, udid: 'second' };
 
 test('reads the fixture channel and devices from the config', () => {
 	const config = parseMatrixConfig(
@@ -39,7 +39,7 @@ test('summarises every device and lists only the plugins that failed somewhere',
 					lifecycle: 'pass',
 					evidence: [],
 					note: 'no embeds',
-					offMainCalls: ['android.view.View.getWidth()'],
+					offMainCalls: ['UIView.bounds'],
 				},
 			],
 			changes: ['unbound.beta now fails'],
@@ -47,11 +47,11 @@ test('summarises every device and lists only the plugins that failed somewhere',
 	]);
 
 	expect(summary).toContain('- **iPhone SE:** 2/2 passed');
-	expect(summary).toContain('- **Android Emulator:** 1/2 passed');
+	expect(summary).toContain('- **iPhone 15:** 1/2 passed');
 	expect(summary).toContain('| unbound.beta | pass | **fail**: no embeds |');
 	expect(summary).not.toContain('| unbound.alpha |');
-	expect(summary).toContain('- Android Emulator: unbound.beta now fails');
-	expect(summary).toContain('- Android Emulator, unbound.beta: `android.view.View.getWidth()`');
+	expect(summary).toContain('- iPhone 15: unbound.beta now fails');
+	expect(summary).toContain('- iPhone 15, unbound.beta: `UIView.bounds`');
 });
 
 test('caps the off-main calls listed for a plugin', () => {
@@ -84,7 +84,7 @@ test('fails a device that showed toasts while scrolling and lists them', () => {
 
 	expect(runFailed(quiet)).toBe(false);
 	expect(runFailed(noisy)).toBe(true);
-	expect(summary).toContain('### Toasts while scrolling\n\n- Android Emulator: empty toast');
+	expect(summary).toContain('### Toasts while scrolling\n\n- iPhone 15: empty toast');
 	expect(summary).not.toContain('Every plugin passed on every device.');
 });
 
@@ -222,8 +222,8 @@ test('lists the plugins slowest to draw after a reload', () => {
 		[
 			'### Placement time',
 			'',
-			'- Android Emulator, slowest to draw: unbound.slow 900 ms, unbound.fast 40 ms',
-			'- Android Emulator, slowest to redraw after scrolling: unbound.slow 1800 ms, unbound.fast 80 ms',
+			'- iPhone 15, slowest to draw: unbound.slow 900 ms, unbound.fast 40 ms',
+			'- iPhone 15, slowest to redraw after scrolling: unbound.slow 1800 ms, unbound.fast 80 ms',
 		].join('\n'),
 	);
 });

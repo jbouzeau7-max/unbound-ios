@@ -4,17 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-	ANDROID_LOGS_DIRECTORY,
-	androidStageScript,
 	defaultLogFolder,
 	iosStageScript,
-	pullAndroidLogs,
 	pullIOSLogs,
 	symbolicatePulledLogs,
 } from '~/lib/log-pull';
 import type { CommandResult, CommandRunner } from '~/lib/run-command';
-import type { AndroidTarget, IOSTarget } from '~/lib/device-target';
-import { openAndroidTarget } from '~/lib/android-target';
+import type { IOSTarget } from '~/lib/device-target';
 import { openIOSTarget } from '~/lib/ios-target';
 
 type Call = { command: string; args: string[] };
@@ -56,16 +52,6 @@ function shellOutput(exitCode: number, output: string): CommandResult {
 	return { ok: true, stdout: JSON.stringify({ exitCode, output }) };
 }
 
-async function androidTarget(run: CommandRunner, serial?: string): Promise<AndroidTarget> {
-	const target = await openAndroidTarget({ serial, run });
-
-	if ('error' in target) {
-		throw new Error(target.error);
-	}
-
-	return target;
-}
-
 async function iosTarget(run: CommandRunner): Promise<IOSTarget> {
 	const target = await openIOSTarget({ udid: 'device', pilot: 'jb-p1lot', run });
 
@@ -75,62 +61,6 @@ async function iosTarget(run: CommandRunner): Promise<IOSTarget> {
 
 	return target;
 }
-
-describe('pullAndroidLogs', () => {
-	test('stages the logs as root, pulls them and cleans up', async () => {
-		const out = outputFolder();
-		const runner = recordingRunner((call) => {
-			if (call.args.includes('id -u')) {
-				return { ok: true, stdout: '2000\n' };
-			}
-
-			const pull = call.args.indexOf('pull');
-
-			if (pull >= 0) {
-				writeFileSync(join(call.args[pull + 2] ?? '', 'unbound.log'), 'line\n');
-			}
-
-			return void 0;
-		});
-
-		const result = await pullAndroidLogs(await androidTarget(runner.run, 'emulator-5554'), {
-			out,
-		});
-
-		expect(result.ok).toBe(true);
-		expect(result.text).toContain('unbound.log');
-		expect(readFileSync(join(out, 'unbound.log'), 'utf8')).toBe('line\n');
-		expect(runner.calls[2]?.args).toEqual([
-			'-s',
-			'emulator-5554',
-			'shell',
-			`su -c '${androidStageScript()}'`,
-		]);
-		expect(runner.calls.at(-1)?.args.join(' ')).toContain('rm -rf /data/local/tmp/ubd-logs');
-	});
-
-	test('reports a device without log files', async () => {
-		const runner = recordingRunner((call) => {
-			if (call.args.includes('id -u')) {
-				return { ok: true, stdout: '0\n' };
-			}
-
-			return { ok: true, stdout: 'UBD_ERROR=Discord has no Unbound log files yet.\n' };
-		});
-
-		const result = await pullAndroidLogs(await androidTarget(runner.run), {
-			out: outputFolder(),
-		});
-
-		expect(result).toEqual({ ok: false, text: 'Discord has no Unbound log files yet.' });
-		expect(runner.calls.some((call) => call.args.includes('pull'))).toBe(false);
-	});
-
-	test('reads the loader folder', () => {
-		expect(androidStageScript()).toContain(ANDROID_LOGS_DIRECTORY);
-		expect(androidStageScript()).not.toContain("'");
-	});
-});
 
 describe('pullIOSLogs', () => {
 	test('transfers every staged file and cleans up', async () => {

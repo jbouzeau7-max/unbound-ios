@@ -2,16 +2,11 @@ import { defaulted, Type } from '~/lib/schema';
 
 /** The flags that pick the device a state command acts on, and whether it relaunches Discord. */
 export const deviceTargetFields = {
-	serial: Type.Optional(
-		Type.String({
-			description: 'The adb serial of the Android device, when several are attached.',
-		}),
-	),
 	ios: defaulted(
 		Type.Boolean({
-			description: 'Act on a jailbroken iPhone through jb-p1lot instead of over adb.',
+			description: 'Act on a jailbroken iPhone through jb-p1lot (iOS only).',
 		}),
-		false,
+		true,
 	),
 	udid: Type.Optional(
 		Type.String({

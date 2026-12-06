@@ -27,11 +27,6 @@ type Archiver = {
 };
 
 const ARCHIVERS: Record<DevicePlatform, Archiver> = {
-	android: {
-		pack: (archive) => `tar -czf '${archive}' -C "$path" .`,
-		unpack: (archive) => `tar -xzf '${archive}' -C "$path"`,
-		owner: 'chown -R $(stat -c %u:%g "$parent") "$path" && chcon -R "$(stat -c %C "$parent")" "$path"',
-	},
 	ios: {
 		pack: (archive) => `${IOS_TAR} -cf - -C "$path" . | ${IOS_GZIP} > '${archive}'`,
 		unpack: (archive) =>

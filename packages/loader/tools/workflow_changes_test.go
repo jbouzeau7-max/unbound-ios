@@ -8,7 +8,8 @@ import (
 	"testing"
 )
 
-func TestPullRequestChangeDetectionRunsWithoutACheckout(t *testing.T) {
+// The archived upstream PR workflow had a checkout-free change detector.
+func TestHistoricalUpstreamPullRequestChangeDetectionRunsWithoutACheckout(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -16,7 +17,7 @@ func TestPullRequestChangeDetectionRunsWithoutACheckout(t *testing.T) {
 
 	root := filepath.Dir(filepath.Dir(filename))
 
-	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", ".github", "workflows", "loader-ci.yml"))
+	workflow, err := os.ReadFile(filepath.Join(root, "..", "..", "docs", "upstream-workflows", "loader-ci.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}

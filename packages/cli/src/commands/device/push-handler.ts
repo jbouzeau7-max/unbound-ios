@@ -8,12 +8,11 @@ import type pushCommand from './push';
 const handler: CommandHandler<typeof pushCommand.schema> = async ({
 	local,
 	path,
-	serial,
 	ios,
 	udid,
 	restart,
 }) => {
-	const target = await openDeviceTarget({ serial, ios, udid });
+	const target = await openDeviceTarget({ ios, udid });
 
 	if ('error' in target) {
 		return failure(target.code, target.error);

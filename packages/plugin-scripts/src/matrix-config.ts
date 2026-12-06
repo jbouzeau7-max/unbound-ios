@@ -31,6 +31,14 @@ export function parseMatrixConfig(text: string): MatrixConfig {
 		);
 	}
 
+	for (const device of result.data.devices) {
+		if (device.serial !== undefined || !device.udid?.trim()) {
+			throw new Error(
+				`Device ${device.name} must select an iPhone with a non-empty udid; Android/adb is unsupported in this iOS-only fork.`,
+			);
+		}
+	}
+
 	return result.data;
 }
 

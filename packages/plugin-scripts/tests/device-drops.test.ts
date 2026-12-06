@@ -4,7 +4,6 @@ import {
 	dropBaseline,
 	dropReason,
 	parseJetsamKills,
-	parseLatestExit,
 	relaunchCommands,
 	type CommandRunner,
 } from '~/device-drops';
@@ -17,14 +16,6 @@ ${JSON.stringify({
 	],
 })}`;
 
-const exitInfo = `ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
-        ApplicationExitInfo #0:
-          timestamp=2026-10-29 22:14:35.381 pid=14092 realUid=10208
-          process=com.discord reason=3 (LOW MEMORY) subreason=0 (UNKNOWN) status=0
-        ApplicationExitInfo #1:
-          timestamp=2026-10-29 21:51:44.059 pid=13350 realUid=10208
-          process=com.discord reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0`;
-
 function shell(output: string) {
 	return { ok: true, stdout: JSON.stringify({ output }) };
 }
@@ -32,14 +23,6 @@ function shell(output: string) {
 test('names the processes a jetsam report killed', () => {
 	expect(parseJetsamKills(jetsam)).toEqual(['SpringBoard (highwater, 1350 MB)']);
 	expect(parseJetsamKills('not a report')).toEqual([]);
-});
-
-test('reads the newest Android exit record', () => {
-	expect(parseLatestExit(exitInfo)).toEqual({
-		timestamp: '2026-10-29 22:14:35.381',
-		reason: 'LOW MEMORY',
-	});
-	expect(parseLatestExit('')).toBeUndefined();
 });
 
 test('explains an iOS drop by the jetsam report that appeared since the baseline', async () => {
@@ -61,23 +44,7 @@ test('explains an iOS drop by the jetsam report that appeared since the baseline
 	);
 });
 
-test('explains an Android drop by a new exit record', async () => {
-	let output = exitInfo.replace('22:14:35.381', '22:00:00.000');
-	const run: CommandRunner = async () => ({ ok: true, stdout: output });
-	const target = { kind: 'android', serial: 'emulator-5554' } as const;
-	const baseline = await dropBaseline(target, run);
-
-	expect(await dropReason(target, baseline, run)).toBeUndefined();
-
-	output = exitInfo;
-
-	expect(await dropReason(target, baseline, run)).toBe(
-		'Discord exited (low memory at 2026-10-29 22:14:35.381)',
-	);
-});
-
-test('relaunches Discord on each platform', () => {
-	expect(relaunchCommands({ kind: 'android', serial: 'emulator-5554' })[0]).toContain('monkey');
+test('relaunches Discord on iOS', () => {
 	expect(relaunchCommands({ kind: 'ios', udid: 'abc' }).map((command) => command[1])).toEqual([
 		'ui_action',
 		'shell_exec',

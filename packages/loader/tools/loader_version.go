@@ -56,7 +56,7 @@ func loaderVersion(root string) (string, error) {
 	return manifest.Version, nil
 }
 
-// stampLoaderVersion writes version into ios/control, which every build (Theos, Gradle, CMake, attestation) reads.
+// stampLoaderVersion writes version into ios/control, which iOS builds and attestation reads.
 func stampLoaderVersion(root, version string) error {
 	if _, err := parseSemanticVersion(version); err != nil {
 		return fmt.Errorf("invalid loader version %q: %w", version, err)

@@ -1,16 +1,13 @@
 import { safeParse, Type, type Static } from '@unbound-app/contracts/schema';
 
-export type DropTarget = { kind: 'android'; serial?: string } | { kind: 'ios'; udid: string };
+export type DropTarget = { kind: 'ios'; udid: string };
 
-export type DropBaseline = { crashFiles: Set<string>; lastExit?: string };
-
-export type ExitRecord = { timestamp: string; reason: string };
+export type DropBaseline = { crashFiles: Set<string> };
 
 export type CommandRunner = (command: string[]) => Promise<{ ok: boolean; stdout: string }>;
 
 const CRASH_DIRECTORY = '/var/mobile/Library/Logs/CrashReporter';
 const IOS_BUNDLE = 'com.hammerandchisel.discord';
-const ANDROID_PACKAGE = 'com.discord';
 const PAGE_BYTES = 16_384;
 
 const jetsamReportSchema = Type.Object({
@@ -55,24 +52,6 @@ export function parseJetsamKills(report: string): string[] {
 		});
 }
 
-/**
- * @description Reads the newest exit record from `dumpsys activity exit-info`.
- * @param output The command output.
- * @returns The record's timestamp and reason, or `undefined` when there is none.
- */
-export function parseLatestExit(output: string): ExitRecord | undefined {
-	const timestamp = /timestamp=(\S+ \S+)/.exec(output)?.[1];
-	const reason = /reason=\d+ \(([^)]+)\)/.exec(output)?.[1];
-
-	return timestamp && reason ? { timestamp, reason } : undefined;
-}
-
-function adb(target: DropTarget, ...args: string[]): string[] {
-	const serial = target.kind === 'android' && target.serial ? ['-s', target.serial] : [];
-
-	return ['adb', ...serial, ...args];
-}
-
 function iosShell(target: Extract<DropTarget, { kind: 'ios' }>, command: string): string[] {
 	return ['jb-p1lot', 'shell_exec', '--device', target.udid, '--command', command];
 }
@@ -88,21 +67,9 @@ function shellOutput(stdout: string): string {
 }
 
 async function crashFiles(target: DropTarget, run: CommandRunner): Promise<Set<string>> {
-	if (target.kind !== 'ios') return new Set();
-
 	const { stdout } = await run(iosShell(target, `ls ${CRASH_DIRECTORY}`));
 
 	return new Set(shellOutput(stdout).split('\n').filter(Boolean));
-}
-
-async function latestExit(target: DropTarget, run: CommandRunner): Promise<ExitRecord | undefined> {
-	if (target.kind !== 'android') return undefined;
-
-	const { stdout } = await run(
-		adb(target, 'shell', 'dumpsys', 'activity', 'exit-info', ANDROID_PACKAGE),
-	);
-
-	return parseLatestExit(stdout);
 }
 
 /**
@@ -114,7 +81,6 @@ async function latestExit(target: DropTarget, run: CommandRunner): Promise<ExitR
 export async function dropBaseline(target: DropTarget, run: CommandRunner): Promise<DropBaseline> {
 	return {
 		crashFiles: await crashFiles(target, run),
-		lastExit: (await latestExit(target, run))?.timestamp,
 	};
 }
 
@@ -130,14 +96,6 @@ export async function dropReason(
 	baseline: DropBaseline,
 	run: CommandRunner,
 ): Promise<string | undefined> {
-	if (target.kind === 'android') {
-		const exit = await latestExit(target, run);
-
-		return exit && exit.timestamp !== baseline.lastExit
-			? `Discord exited (${exit.reason.toLowerCase()} at ${exit.timestamp})`
-			: undefined;
-	}
-
 	const added = [...(await crashFiles(target, run))].filter(
 		(file) => !baseline.crashFiles.has(file),
 	);
@@ -163,21 +121,6 @@ export async function dropReason(
  * @returns The commands to run in order.
  */
 export function relaunchCommands(target: DropTarget): string[][] {
-	if (target.kind === 'android') {
-		return [
-			adb(
-				target,
-				'shell',
-				'monkey',
-				'-p',
-				ANDROID_PACKAGE,
-				'-c',
-				'android.intent.category.LAUNCHER',
-				'1',
-			),
-		];
-	}
-
 	return [
 		[
 			'jb-p1lot',

@@ -4,13 +4,11 @@ import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { installOnAndroid, ANDROID_PLUGINS_DIRECTORY } from '~/lib/android-install';
 import type { CommandResult, CommandRunner } from '~/lib/run-command';
-import type { AndroidTarget, IOSTarget } from '~/lib/device-target';
 import { parseShellResult, resolvePilot } from '~/lib/pilot';
 import type { PluginPayload } from '~/lib/plugin-install';
-import { openAndroidTarget } from '~/lib/android-target';
 import { readPluginPayload } from '~/lib/plugin-install';
+import type { IOSTarget } from '~/lib/device-target';
 import { installOnIOS } from '~/lib/ios-install';
 import { openIOSTarget } from '~/lib/ios-target';
 
@@ -69,16 +67,6 @@ function shellOutput(exitCode: number, output: string): CommandResult {
 
 function quiet() {}
 
-async function androidTarget(run: CommandRunner, serial?: string): Promise<AndroidTarget> {
-	const target = await openAndroidTarget({ serial, run });
-
-	if ('error' in target) {
-		throw new Error(target.error);
-	}
-
-	return target;
-}
-
 async function iosTarget(run: CommandRunner, udid?: string): Promise<IOSTarget> {
 	const target = await openIOSTarget({ udid, run, pilot: 'jb-p1lot' });
 
@@ -136,88 +124,6 @@ describe('readPluginPayload', () => {
 		expect(JSON.parse(readFileSync(payload.files[0]?.path ?? '', 'utf8')).bytecode).toEqual({
 			98: createHash('sha512').update(bytecode).digest('hex'),
 		});
-	});
-});
-
-describe('installOnAndroid', () => {
-	test('stages each file, then copies them into place as root', async () => {
-		const { run, calls } = recordingRunner(({ args }) =>
-			args.includes('id -u') ? ok('0\n') : void 0,
-		);
-		const result = await installOnAndroid(
-			builtPlugin(),
-			await androidTarget(run, 'emulator-5554'),
-			{ restart: false, log: quiet },
-		);
-
-		expect(result).toEqual({
-			ok: true,
-			text: `Installed com.example.sample into ${ANDROID_PLUGINS_DIRECTORY}/com.example.sample. Restart Discord to load it.`,
-		});
-		expect(calls.map((call) => call.args.slice(0, 3))).toEqual([
-			['-s', 'emulator-5554', 'get-state'],
-			['-s', 'emulator-5554', 'push'],
-			['-s', 'emulator-5554', 'push'],
-			['-s', 'emulator-5554', 'shell'],
-			['-s', 'emulator-5554', 'shell'],
-		]);
-		expect(calls[1]?.args[4]).toBe('/data/local/tmp/com.example.sample-manifest.json');
-
-		const script = calls[4]?.args[3];
-
-		expect(script).toStartWith(
-			`mkdir -p ${ANDROID_PLUGINS_DIRECTORY}/com.example.sample && cp `,
-		);
-		expect(script).toContain('rm -f /data/local/tmp/com.example.sample-manifest.json');
-		expect(calls.every((call) => call.timeoutMs > 0)).toBe(true);
-	});
-
-	test('goes through su when the adb shell is not root', async () => {
-		const { run, calls } = recordingRunner(({ args }) =>
-			args.includes('id -u') ? ok('2000\n') : void 0,
-		);
-
-		await installOnAndroid(builtPlugin(), await androidTarget(run), {
-			restart: false,
-			log: quiet,
-		});
-
-		expect(calls[0]?.args).toEqual(['get-state']);
-		expect(calls.at(-1)?.args[1]).toStartWith("su -c 'mkdir -p ");
-	});
-
-	test('explains an unanswered root prompt', async () => {
-		const { run } = recordingRunner(({ args }) => {
-			if (args.includes('id -u')) {
-				return ok('2000\n');
-			}
-
-			if (args[1]?.startsWith('su -c')) {
-				return { ok: false, error: 'adb shell timed out after 60s.' };
-			}
-		});
-		const result = await installOnAndroid(builtPlugin(), await androidTarget(run), {
-			restart: false,
-			log: quiet,
-		});
-
-		expect(result.ok).toBe(false);
-		expect(result.text).toStartWith('adb shell timed out after 60s. Root is needed');
-	});
-
-	test('restarts Discord when asked', async () => {
-		const { run, calls } = recordingRunner(({ args }) =>
-			args.includes('id -u') ? ok('0\n') : void 0,
-		);
-		const result = await installOnAndroid(builtPlugin(), await androidTarget(run), {
-			restart: true,
-			log: quiet,
-		});
-
-		expect(result.text).toEndWith('and restarted Discord.');
-		expect(calls.at(-1)?.args[1]).toStartWith(
-			'am force-stop com.discord && monkey -p com.discord',
-		);
 	});
 });
 

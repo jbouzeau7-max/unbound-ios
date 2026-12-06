@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.13.2 — fork iOS (2026-12-06)
+
+- Retrait du runtime Android et des distributions Obtainium ; outils publics recentrés sur iOS.
+- Validation, dépendances et diagnostics sans Gradle, JDK ou SDK Android.
+- Publication du fork par tags `ios-vX.Y.Z`, avec tests bloquants, provenance et sommes de contrôle.
+- Client du fork 1.3.3 : nettoyage des plugins réinstallés/déchargés et validation des manifestes de mise à jour.
+
+Cette version du fork n’est pas une release officielle de l’amont. Les tests sur iPhone et une IPA installable restent à fournir.
+
 ## [1.13.1](https://github.com/marioparaschiv/unbound/compare/loader-v1.13.0...loader-v1.13.1) (2026-11-28)
 
 

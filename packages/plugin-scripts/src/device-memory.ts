@@ -28,8 +28,6 @@ const processListSchema = Type.Object({
 
 export const SPRINGBOARD_WARNING_MB = 300;
 
-const KILOBYTES_PER_MB = 1024;
-
 /**
  * @description Reads Discord's footprint from `jb-p1lot process_memory` output.
  * @param output The command's JSON output.
@@ -105,17 +103,6 @@ export function describeSpringBoard(memory: ProcessMemory): string {
 }
 
 /**
- * @description Reads the total proportional set size from `dumpsys meminfo`.
- * @param output The command output.
- * @returns The total PSS in megabytes, or `undefined` when it is missing.
- */
-export function parseAndroidPss(output: string): number | undefined {
-	const kilobytes = /TOTAL PSS:\s+(\d+)/.exec(output)?.[1];
-
-	return kilobytes ? Math.round(Number(kilobytes) / KILOBYTES_PER_MB) : undefined;
-}
-
-/**
  * @description Measures Discord's memory on a device.
  * @param target The device.
  * @param run Runs a host command.
@@ -125,20 +112,6 @@ export async function discordMemory(
 	target: DropTarget,
 	run: CommandRunner,
 ): Promise<number | undefined> {
-	if (target.kind === 'android') {
-		const serial = target.serial ? ['-s', target.serial] : [];
-		const { stdout } = await run([
-			'adb',
-			...serial,
-			'shell',
-			'dumpsys',
-			'meminfo',
-			'com.discord',
-		]);
-
-		return parseAndroidPss(stdout);
-	}
-
 	const { stdout } = await run([
 		'jb-p1lot',
 		'process_memory',

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"runtime"
 )
@@ -47,7 +46,6 @@ func systemDoctorEnvironment() doctorEnvironment {
 			return err == nil
 		},
 		home: home,
-		ndk:  pinnedNDKVersion(filepath.Join("android", "module", "build.gradle.kts")),
 	}
 }
 
@@ -101,15 +99,6 @@ func doctorChecks(environment doctorEnvironment) []doctorCheck {
 	checks = append(checks,
 		commandCheck("actionlint", false, "brew install actionlint; go run ./tools lint needs it"),
 		commandCheck("antislop", false, antiSlopInstall+"; go run ./tools lint needs it"),
-		commandCheck("java", false, "install JDK 17 for the Android module"),
-		commandCheck("adb", false, "add the Android SDK platform-tools to PATH for the Android smoke test"),
-		doctorCheck{name: "Android SDK", hint: "install the Android SDK or set ANDROID_HOME", passes: func(environment doctorEnvironment) bool {
-			return environment.androidSDK() != ""
-		}},
-		doctorCheck{name: "Android NDK " + environment.ndk, hint: "install NDK " + environment.ndk + " with sdkmanager \"ndk;" + environment.ndk + "\"", passes: func(environment doctorEnvironment) bool {
-			sdk := environment.androidSDK()
-			return sdk != "" && environment.ndk != "" && environment.exists(filepath.Join(sdk, "ndk", environment.ndk))
-		}},
 		doctorCheck{name: "DKRYPT_API_KEY", hint: "export DKRYPT_API_KEY to fetch decrypted Discord IPAs", passes: func(environment doctorEnvironment) bool {
 			return environment.getenv("DKRYPT_API_KEY") != ""
 		}},

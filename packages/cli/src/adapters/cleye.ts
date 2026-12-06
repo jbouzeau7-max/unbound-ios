@@ -88,6 +88,17 @@ export function toCleyeCommand(definition: CommandDefinition<TObject>): Command 
 			const booleans = Object.keys(flags).filter((name) => flags[name]!.type === Boolean);
 			const { off, unmatched } = negatedFlags(parsed.unknownFlags, booleans);
 
+			if (unmatched.includes('serial')) {
+				invalidInput(
+					failure(
+						'invalid-input',
+						'Android/adb is unsupported in this iOS-only fork. Use --udid to select an iPhone.',
+						{ field: 'serial' },
+					),
+					Boolean(json),
+				);
+			}
+
 			for (const name of off) input[name] = false;
 
 			for (const name of unmatched) {

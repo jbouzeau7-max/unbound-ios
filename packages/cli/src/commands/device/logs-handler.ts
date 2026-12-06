@@ -1,22 +1,16 @@
 import { resolve } from 'node:path';
 
-import {
-	defaultLogFolder,
-	pullAndroidLogs,
-	pullIOSLogs,
-	symbolicatePulledLogs,
-} from '~/lib/log-pull';
 import { createLogPrinter, LOG_LEVELS, parseLogLevel, type LogEvent } from '~/lib/log-lines';
+import { defaultLogFolder, pullIOSLogs, symbolicatePulledLogs } from '~/lib/log-pull';
 import { loadFrameRewriter } from '~/lib/log-symbolicator';
 import type { CommandHandler } from '~/lib/lazy-handler';
 import { openDeviceTarget } from '~/lib/device-target';
-import { tailAndroid, tailIOS } from '~/lib/log-tail';
 import { failure } from '~/lib/command-error';
+import { tailIOS } from '~/lib/log-tail';
 
 import type logsCommand from './logs';
 
 const handler: CommandHandler<typeof logsCommand.schema> = async ({
-	serial,
 	ios,
 	udid,
 	level,
@@ -29,7 +23,7 @@ const handler: CommandHandler<typeof logsCommand.schema> = async ({
 	pull,
 	out,
 }) => {
-	const target = await openDeviceTarget({ serial, ios, udid });
+	const target = await openDeviceTarget({ ios, udid });
 
 	if ('error' in target) {
 		return failure(target.code, target.error);
@@ -37,10 +31,7 @@ const handler: CommandHandler<typeof logsCommand.schema> = async ({
 
 	if (pull) {
 		const folder = out ?? defaultLogFolder();
-		const pulled =
-			target.platform === 'ios'
-				? await pullIOSLogs(target, { out: folder })
-				: await pullAndroidLogs(target, { out: folder });
+		const pulled = await pullIOSLogs(target, { out: folder });
 
 		if (!pulled.ok || !symbolicate) {
 			return pulled;
@@ -96,9 +87,7 @@ const handler: CommandHandler<typeof logsCommand.schema> = async ({
 		}
 	}
 
-	return target.platform === 'ios'
-		? tailIOS(target, { since, follow, native, emit })
-		: tailAndroid(target, { since, follow, emit });
+	return tailIOS(target, { since, follow, native, emit });
 };
 
 export default handler;

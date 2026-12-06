@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-	createAndroidLogSource,
 	createIOSLogSource,
 	parseSince,
 	type LogEvent,
@@ -12,10 +11,9 @@ import {
 	type SyslogRecord,
 } from '~/lib/log-lines';
 import { followLoaderLogFile, readLoaderLogHistory } from '~/lib/loader-log-file';
-import type { AdbCommand, AndroidTarget, IOSTarget } from '~/lib/device-target';
 import { runCommand, spawnGroup, type CommandRunner } from '~/lib/run-command';
 import type { LoaderLogStem } from '~/lib/loader-log-line';
-import { DISCORD_PACKAGE } from '~/lib/device-paths';
+import type { IOSTarget } from '~/lib/device-target';
 import { safeParse, Type } from '~/lib/schema';
 
 export type TailOptions = {
@@ -46,13 +44,8 @@ const archiveEventSchema = Type.Object({
 
 type StreamEnd = { code: number | null; stderr: string } | { error: string };
 
-const ADB_TIMEOUT_MS = 15_000;
-const WAIT_FOR_DEVICE_MS = 120_000;
-const PID_POLL_MS = 2_000;
 const REATTACH_DELAY_MS = 1_000;
 const ARCHIVE_TIMEOUT_MS = 300_000;
-const LOGCAT_BUFFERS = 'main,system,crash';
-const LOGCAT_EPOCH = /^\s*(\d+)\.(\d{3})\s/;
 const MACOS_LOG_TOOL = '/usr/bin/log';
 const IDEVICESYSLOG = 'idevicesyslog';
 const SYSLOG_SILENCE_MS = 6_000;
@@ -67,105 +60,6 @@ const IOS_HISTORY_LEVELS: Record<string, LogLevel> = {
 	Error: 'error',
 	Fault: 'fatal',
 };
-
-/**
- * @description Tails Discord's log on an Android device over `adb logcat`, keeping Unbound's and React Native's tags and Discord's crashes. Discord is followed across restarts, and logcat is reattached when it drops, such as when the emulator restarts.
- * @param target The device.
- * @param options Where the history starts, whether to keep following, and where each kept event goes.
- * @returns Once the history is printed when not following; otherwise only on failure.
- */
-export async function tailAndroid(
-	target: AndroidTarget,
-	options: TailOptions,
-): Promise<CommandOutput> {
-	const { since, follow = since === void 0, emit } = options;
-	const { program, argv } = target.adb;
-
-	function adb(args: string[], timeoutMs = ADB_TIMEOUT_MS) {
-		return target.adb.run(args, timeoutMs);
-	}
-
-	const clock = await adb(['shell', 'date +%s']);
-	const deviceNow = (clock.ok && Number(clock.stdout.trim()) * 1000) || Date.now();
-	const start = since === void 0 ? (follow ? deviceNow : void 0) : parseSince(since, deviceNow);
-
-	if (typeof start === 'object') {
-		return { ok: false, text: start.error };
-	}
-
-	const pid = await discordPid(target.adb);
-	const source = createAndroidLogSource(pid);
-	let resumeAt = start ?? 0;
-	let seenAtResume = new Set<string>();
-
-	emit({
-		kind: 'notice',
-		message:
-			pid === void 0 ? 'Waiting for Discord to start.' : `Following Discord (pid ${pid}).`,
-	});
-
-	const poller = follow
-		? setInterval(() => {
-				void discordPid(target.adb).then((next) => emitAll(source.attach(next), emit));
-			}, PID_POLL_MS)
-		: void 0;
-
-	function onLine(line: string) {
-		const stamp = LOGCAT_EPOCH.exec(line);
-
-		if (stamp) {
-			const epochMs = Number(stamp[1]) * 1000 + Number(stamp[2]);
-
-			if (epochMs < resumeAt || seenAtResume.has(line)) return;
-
-			if (epochMs > resumeAt) {
-				resumeAt = epochMs;
-				seenAtResume = new Set();
-			}
-
-			seenAtResume.add(line);
-		}
-
-		emitAll(source.push(line), emit);
-	}
-
-	try {
-		for (;;) {
-			const args = argv(['logcat', '-v', 'threadtime', '-v', 'epoch', '-b', LOGCAT_BUFFERS]);
-			const ended = await streamLines(
-				program,
-				[
-					...args,
-					...(resumeAt ? ['-T', formatLogcatTime(resumeAt)] : []),
-					...(follow ? [] : ['-d']),
-				],
-				onLine,
-			);
-
-			if ('error' in ended) {
-				return { ok: false, text: ended.error };
-			}
-
-			if (!follow) {
-				return ended.code === 0
-					? { ok: true, text: '-- End of the log. --' }
-					: {
-							ok: false,
-							text: `adb logcat failed: ${ended.stderr || `exit code ${ended.code}`}`,
-						};
-			}
-
-			emit({
-				kind: 'notice',
-				message: 'adb logcat stopped; reattaching when the device is back.',
-			});
-			await adb(['wait-for-device'], WAIT_FOR_DEVICE_MS);
-			await Bun.sleep(REATTACH_DELAY_MS);
-		}
-	} finally {
-		clearInterval(poller);
-	}
-}
 
 const NO_PILOT_BRIDGE = 'unable to connect to device bridge';
 
@@ -452,15 +346,6 @@ async function readIOSHistory(
 	}
 }
 
-async function discordPid(adb: AdbCommand): Promise<number | undefined> {
-	const result = await adb.run(['shell', `pidof ${DISCORD_PACKAGE}`], ADB_TIMEOUT_MS);
-	const pid = result.ok
-		? Number.parseInt(result.stdout.trim().split(/\s+/)[0] ?? '', 10)
-		: Number.NaN;
-
-	return Number.isNaN(pid) ? void 0 : pid;
-}
-
 function streamLines(
 	command: string,
 	args: string[],
@@ -510,10 +395,6 @@ function emitAll(events: LogEvent[], emit: (event: LogEvent) => void) {
 
 function fileName(path: string | undefined): string {
 	return typeof path === 'string' ? (path.split('/').pop() ?? '') : '';
-}
-
-function formatLogcatTime(epochMs: number): string {
-	return `${Math.floor(epochMs / 1000)}.${String(epochMs % 1000).padStart(3, '0')}`;
 }
 
 function formatLocalTime(epochMs: number): string {

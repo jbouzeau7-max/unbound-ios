@@ -5,7 +5,7 @@ inputs:
     bun-version:
         description: Bun version to install; every workflow uses this default.
         required: false
-        default: canary
+        default: '1.4.5'
     install:
         description: Whether to run bun install after restoring the cache.
         required: false
@@ -13,7 +13,7 @@ inputs:
     frozen-lockfile:
         description: Whether bun install must fail when bun.lock is out of date.
         required: false
-        default: 'false'
+        default: 'true'
 
 runs:
     using: composite

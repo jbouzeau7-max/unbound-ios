@@ -5,14 +5,8 @@ import { failure } from '~/lib/command-error';
 
 import type pullCommand from './pull';
 
-const handler: CommandHandler<typeof pullCommand.schema> = async ({
-	path,
-	local,
-	serial,
-	ios,
-	udid,
-}) => {
-	const target = await openDeviceTarget({ serial, ios, udid });
+const handler: CommandHandler<typeof pullCommand.schema> = async ({ path, local, ios, udid }) => {
+	const target = await openDeviceTarget({ ios, udid });
 
 	if ('error' in target) {
 		return failure(target.code, target.error);

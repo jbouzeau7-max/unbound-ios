@@ -114,13 +114,18 @@ export class Plugins extends Addons<Plugin> {
 	}
 
 	/**
-	 * @description Unloads a plugin and forgets its evaluated bundle, so a deleted plugin's code is not kept.
+	 * @description Unloads a plugin and forgets its evaluated and scanned bundle, so a deleted plugin's code is not kept.
 	 * @param addon The plugin to unload, as its id or the addon itself.
 	 */
 	unload(addon: AddonResolveable): void | Promise<void> {
-		this.evaluated.delete(typeof addon === 'string' ? addon : addon.id);
+		const resolved = this.resolve(addon);
 
-		return super.unload(addon);
+		if (!resolved) return;
+
+		this.evaluated.delete(resolved.id);
+		this.scanned.delete(resolved.id);
+
+		return super.unload(resolved);
 	}
 
 	/**

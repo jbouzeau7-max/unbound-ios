@@ -9,18 +9,18 @@ In the Unbound repo run `bun packages/cli/src/index.ts <command>`; elsewhere `bu
 
 ## Pick the group by how it reaches the phone
 
-| Group         | Reaches                               | Commands                                                                                                                                                                    |
-| ------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| root          | The addon workspace on this computer  | `create`, `dev`, `build`, `check`, `publish`                                                                                                                                |
-| `ubd i18n`    | A plugin's `i18n/` folder             | `check`, `fix [--prune]`, `unused`, `add <KEY> <text>`                                                                                                                      |
-| `ubd migrate` | Plugin source, rewritten in place     | `entry [dir]`                                                                                                                                                               |
-| `ubd debug`   | The running client, over the bridge   | `start`, `restart`, `status`, `push`, `reload`, `eval`, `command`, `message`, `open`, `route`, `modules`, `trace`, `views`, `inspect`, `spans`, `hook`, `profile`, `timing` |
-| `ubd device`  | Discord's files, over adb or jb-p1lot | `install`, `pull`, `push`, `logs`, `reset`, `save <name>`, `restore <name>`, `snapshots`                                                                                    |
-| `ubd auth`    | The Unbound website session           | `login`, `logout`                                                                                                                                                           |
-| `ubd mcp`     | An AI client, over stdio              | Serves `debug` tools by name (`eval`) and `device` tools prefixed (`device_install`)                                                                                        |
+| Group         | Reaches                               | Commands                                                                                                                                                           |
+| ------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| root          | The addon workspace on this computer  | `create`, `dev`, `build`, `check`, `publish`                                                                                                                       |
+| `ubd i18n`    | A plugin's `i18n/` folder             | `check`, `fix [--prune]`, `unused`, `add <KEY> <text>`                                                                                                             |
+| `ubd migrate` | Plugin source, rewritten in place     | `entry [dir]`                                                                                                                                                      |
+| `ubd debug`   | The running client, over the bridge   | `start`, `restart`, `status`, `push`, `reload`, `eval`, `command`, `message`, `open`, `route`, `modules`, `trace`, `views`, `inspect`, `hook`, `profile`, `timing` |
+| `ubd device`  | Discord's files on iOS, over jb-p1lot | `install`, `pull`, `push`, `logs`, `reset`, `save <name>`, `restore <name>`, `snapshots`                                                                           |
+| `ubd auth`    | The Unbound website session           | `login`, `logout`                                                                                                                                                  |
+| `ubd mcp`     | An AI client, over stdio              | Serves `debug` tools by name (`eval`) and `device` tools prefixed (`device_install`)                                                                               |
 
 - A `ubd debug` command fails with `No device is connected to the debugger.` until a bridge runs (`ubd debug start`) and Discord dials it: the `unbound-debugger` skill.
-- A `ubd device` command needs no bridge: Android over adb by default (`--serial` when several), a jailbroken iPhone with `--ios` or `--udid`.
+- A `ubd device` command needs no bridge: it targets iOS by default through jb-p1lot; use `--udid` to select a jailbroken iPhone. Android/adb targets are rejected in this fork.
 - Hot change: `ubd debug push <id>`. Cold-start change: `ubd device install <id> --restart`.
 
 ## Calling it from a script

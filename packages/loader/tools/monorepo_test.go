@@ -4,49 +4,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"reflect"
 	"runtime"
 	"strings"
 	"testing"
 )
-
-func TestPlatformAndroidBuildUsesGradleTargetForConfiguration(t *testing.T) {
-	t.Setenv("ANDROID_HOME", t.TempDir())
-
-	var (
-		gotRoot string
-		gotName string
-		gotArgs []string
-	)
-
-	runner := func(root, name string, args []string, env []string, stdout, stderr io.Writer) error {
-		gotRoot = root
-		gotName = name
-
-		gotArgs = append([]string(nil), args...)
-
-		return nil
-	}
-	if err := runPlatformWithRunner("build", "android", "/repo", "release", runner); err != nil {
-		t.Fatal(err)
-	}
-
-	if gotRoot != "/repo/android" || gotName != "./gradlew" {
-		t.Fatalf("unexpected Android build target: %s %s", gotRoot, gotName)
-	}
-
-	if !reflect.DeepEqual(gotArgs, []string{":module:assembleRelease", "--no-daemon", "--quiet", "--console=plain"}) {
-		t.Fatalf("unexpected Android build arguments: %#v", gotArgs)
-	}
-
-	if err := runPlatformWithRunner("build", "android", "/repo", "debug", runner); err != nil {
-		t.Fatal(err)
-	}
-
-	if !reflect.DeepEqual(gotArgs, []string{":module:assembleDebug", "--no-daemon", "--quiet", "--console=plain"}) {
-		t.Fatalf("unexpected Android debug build arguments: %#v", gotArgs)
-	}
-}
 
 func TestPlatformRejectsUnknownActionAndPlatform(t *testing.T) {
 	runner := func(string, string, []string, []string, io.Writer, io.Writer) error { return nil }

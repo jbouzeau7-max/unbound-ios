@@ -1,5 +1,5 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -13,8 +13,7 @@ import {
 	unquoteConsoleArguments,
 } from '~/lib/log-lines';
 import { createFrameRewriter, listBundles } from '~/lib/log-symbolicator';
-import { parseArchiveEvent, tailAndroid } from '~/lib/log-tail';
-import { openAndroidTarget } from '~/lib/android-target';
+import { parseArchiveEvent } from '~/lib/log-tail';
 import type { LogEvent } from '~/lib/log-lines';
 
 const NOW = new Date(2026, 9, 26, 22, 30, 0).getTime();
@@ -335,71 +334,4 @@ describe('createFrameRewriter', () => {
 
 		expect(listBundles(dist)).toEqual(new Map([[98, join(dist, 'unbound.98.bundle')]]));
 	});
-});
-
-describe('tailAndroid', () => {
-	async function fakeAndroid() {
-		const directory = temporaryDirectory();
-		const calls = join(directory, 'calls');
-		const adb = join(directory, 'adb');
-		const log = [
-			logcat(100, 'I', 'Unbound', 'Loading bundle'),
-			logcat(100, 'I', 'Choreographer', 'Skipped 30 frames'),
-			logcat(100, 'E', 'ReactNativeJS', "'»', '[Core]', 'Failed'"),
-		].join('\n');
-
-		writeFileSync(
-			adb,
-			[
-				'#!/bin/sh',
-				`echo "$@" >> '${calls}'`,
-				'case "$*" in',
-				'  *get-state*) echo device ;;',
-				'  *"date +%s"*) echo 1793050100 ;;',
-				'  *pidof*) echo 100 ;;',
-				`  *logcat*) cat <<'LOG'\n${log}\nLOG\n ;;`,
-				'esac',
-			].join('\n'),
-		);
-		chmodSync(adb, 0o755);
-
-		const target = await openAndroidTarget({ serial: 'emulator-5554', adb });
-
-		if ('error' in target) {
-			throw new Error(target.error);
-		}
-
-		return { target, calls };
-	}
-
-	test('prints the filtered history of Discord from logcat and exits when not following', async () => {
-		const { target, calls } = await fakeAndroid();
-		const events: LogEvent[] = [];
-
-		const result = await tailAndroid(target, {
-			since: '5m',
-			follow: false,
-			emit: (event) => events.push(event),
-		});
-
-		expect(result).toEqual({ ok: true, text: '-- End of the log. --' });
-		expect(messages(events)).toEqual([
-			'notice Following Discord (pid 100).',
-			'Unbound Loading bundle',
-			"ReactNativeJS '»', '[Core]', 'Failed'",
-		]);
-		const commands = await Bun.file(calls).text();
-
-		expect(commands).toContain('-s emulator-5554 logcat -v threadtime -v epoch');
-		expect(commands).toContain('-T 1793049800.000 -d');
-	});
-
-	test('prints the history since a time and exits when not asked to follow', async () => {
-		const { target, calls } = await fakeAndroid();
-
-		const result = await tailAndroid(target, { since: '2m', emit: () => {} });
-
-		expect(result).toEqual({ ok: true, text: '-- End of the log. --' });
-		expect(await Bun.file(calls).text()).toContain('-T 1793049980.000 -d');
-	}, 5_000);
 });

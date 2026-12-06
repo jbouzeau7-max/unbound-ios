@@ -123,6 +123,24 @@ describe('plugin bytecode', () => {
 		]);
 	});
 
+	test('forgets evaluated and scanned bytecode when a plugin is unloaded by its display name', async () => {
+		const manifest = { ...makeManifest('bytecode.example'), name: 'Readable plugin' };
+		const bundle = '({ start() { globalThis.__bytecodeTestReinstalled = true; }, stop() {} })';
+
+		installUnboundNative([{ manifest: { ...manifest, folder: 'old-folder' }, bundle }]);
+		const plugins = new Plugins();
+
+		plugins.initialize();
+		await plugins.unload('Readable plugin');
+		evaluations = [];
+		plugins.load(bundle, manifest);
+
+		expect(plugins.getAddon(manifest.id)?.started).toBe(true);
+		expect(evaluations).toEqual([]);
+		expect(Reflect.get(globalThis, '__bytecodeTestReinstalled')).toBe(true);
+		Reflect.deleteProperty(globalThis, '__bytecodeTestReinstalled');
+	});
+
 	test('evaluates a new bundle even after the old one was cached', () => {
 		scan('({ start() {}, stop() {} })');
 		const plugins = new Plugins();

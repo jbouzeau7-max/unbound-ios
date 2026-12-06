@@ -18,9 +18,9 @@ import { openDeviceTarget } from '~/lib/device-target';
 import type { CommandRunner } from '~/lib/run-command';
 
 const target = {
-	parentScript: "parent='/data/data/com.discord/files'",
-	stopScript: 'am force-stop com.discord',
-	ownerScript: 'chown -R 1:1 "$parent/Unbound"',
+	parentScript: "parent='/var/mobile/Discord/Documents'",
+	stopScript: 'killall -9 Discord',
+	ownerScript: 'chown -R mobile:mobile "$parent/Unbound"',
 	packCommand: (archive: string) => `tar -czf '${archive}' -C "$parent" Unbound`,
 	unpackCommand: (archive: string) => `tar -xzf '${archive}' -C "$parent"`,
 };
@@ -35,7 +35,7 @@ describe('device state scripts', () => {
 	});
 
 	test('save archives the Unbound folder', () => {
-		const archive = '/data/local/tmp/a.tar.gz';
+		const archive = '/var/tmp/a.tar.gz';
 		const script = saveScript(target, archive);
 
 		expect(script).toContain(target.packCommand(archive));
@@ -43,11 +43,11 @@ describe('device state scripts', () => {
 	});
 
 	test('restore keeps the replaced folder and hands the files back to the app', () => {
-		const script = restoreScript(target, '/data/local/tmp/a.tar.gz');
+		const script = restoreScript(target, '/var/tmp/a.tar.gz');
 
 		expect(script).toContain('"$parent/Unbound.before-restore-$stamp"');
-		expect(script).toContain(`tar -xzf '/data/local/tmp/a.tar.gz' -C "$parent"`);
-		expect(script).toContain('chown -R 1:1 "$parent/Unbound"');
+		expect(script).toContain(`tar -xzf '/var/tmp/a.tar.gz' -C "$parent"`);
+		expect(script).toContain('chown -R mobile:mobile "$parent/Unbound"');
 		expect(script).not.toContain('rm -rf');
 	});
 
@@ -66,20 +66,15 @@ describe('device state commands', () => {
 		const run: CommandRunner = async (command, args) => {
 			calls.push([command, ...args]);
 
-			if (args.includes('get-state')) {
-				return { ok: true, stdout: 'device' };
-			}
-
-			if (args.at(-1) === 'id -u') {
-				return { ok: true, stdout: '0\n' };
-			}
-
 			return {
 				ok: true,
-				stdout: 'UBD_RESULT=/data/data/com.discord/files/Unbound.reset-1\n',
+				stdout: JSON.stringify({
+					exitCode: 0,
+					output: 'UBD_RESULT=/var/mobile/Discord/Documents/Unbound.reset-1\n',
+				}),
 			};
 		};
-		const target = await openDeviceTarget({ serial: 'emulator-5554', run });
+		const target = await openDeviceTarget({ udid: 'phone', pilot: 'jb-p1lot', run });
 
 		if ('error' in target) {
 			throw new Error(target.error);
@@ -89,9 +84,9 @@ describe('device state commands', () => {
 
 		expect(result).toEqual({
 			ok: true,
-			text: "Moved Unbound's folder to /data/data/com.discord/files/Unbound.reset-1. Launch Discord to load it.",
+			text: "Moved Unbound's folder to /var/mobile/Discord/Documents/Unbound.reset-1. Launch Discord to load it.",
 		});
-		expect(calls.at(-1)?.slice(0, 4)).toEqual(['adb', '-s', 'emulator-5554', 'shell']);
+		expect(calls.at(-1)?.slice(0, 4)).toEqual(['jb-p1lot', 'shell_exec', '--device', 'phone']);
 	});
 
 	test('lists saved snapshots per device', () => {
@@ -100,12 +95,12 @@ describe('device state commands', () => {
 		try {
 			expect(listSnapshots(root).text).toBe('No device snapshots are saved yet.');
 
-			const directory = snapshotDirectory('android', 'emulator-5554', root);
+			const directory = snapshotDirectory('ios', 'phone', root);
 
 			mkdirSync(directory, { recursive: true });
 			writeFileSync(join(directory, 'clean.tar.gz'), 'x');
 
-			expect(listSnapshots(root).text).toContain('android-emulator-5554  clean  0.0 MB');
+			expect(listSnapshots(root).text).toContain('ios-phone  clean  0.0 MB');
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}

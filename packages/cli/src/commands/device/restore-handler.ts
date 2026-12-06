@@ -7,12 +7,11 @@ import type restoreCommand from './restore';
 
 const handler: CommandHandler<typeof restoreCommand.schema> = async ({
 	name,
-	serial,
 	ios,
 	udid,
 	restart,
 }) => {
-	const target = await openDeviceTarget({ serial, ios, udid });
+	const target = await openDeviceTarget({ ios, udid });
 
 	if ('error' in target) {
 		return failure(target.code, target.error);

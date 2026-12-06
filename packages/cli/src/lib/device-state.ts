@@ -13,7 +13,6 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-	ANDROID_FILES_DIRECTORY,
 	DISCORD_BUNDLE_ID,
 	IOS_CONTAINERS_DIRECTORY,
 	IOS_GZIP,
@@ -21,7 +20,6 @@ import {
 	IOS_TAR,
 } from '~/lib/device-paths';
 import type { DevicePlatform, DeviceTarget } from '~/lib/device-target';
-import { ANDROID_TIMEOUTS } from '~/lib/android-target';
 import { ERROR_MARKER, readMarker } from '~/lib/pilot';
 import type { CommandResult } from '~/lib/run-command';
 import { failure } from '~/lib/command-error';
@@ -50,12 +48,6 @@ type SnapshotScripts = {
 type SnapshotTarget = SnapshotScripts & { stopScript: string };
 
 const SNAPSHOT_SCRIPTS: Record<DevicePlatform, SnapshotScripts> = {
-	android: {
-		parentScript: `parent='${ANDROID_FILES_DIRECTORY}'`,
-		packCommand: (archive) => `tar -czf '${archive}' -C "$parent" Unbound`,
-		unpackCommand: (archive) => `tar -xzf '${archive}' -C "$parent"`,
-		ownerScript: 'chown -R $(stat -c %u:%g "$parent") "$parent/Unbound"',
-	},
 	ios: {
 		parentScript: [
 			"parent=''",
@@ -71,8 +63,7 @@ const SNAPSHOT_SCRIPTS: Record<DevicePlatform, SnapshotScripts> = {
 };
 
 /**
- * @description Builds the script lines that set `$parent` to the folder holding Discord's `Unbound` folder: `files`
- * on Android, the data container's `Documents` on an iPhone.
+ * @description Builds the script lines that set `$parent` to the folder holding Discord's `Unbound` folder: the data container's `Documents` on an iPhone.
  * @param platform The device's platform.
  * @returns The script lines; they exit with an error when Discord has no data folder.
  */
@@ -119,7 +110,7 @@ export async function runScript(
 /**
  * @description The folder snapshots of one device are kept in on this computer.
  * @param platform The device's platform.
- * @param id The device's adb serial or UDID.
+ * @param id The device's UDID.
  * @param root The snapshot store, `~/.unbound/device-snapshots` by default.
  * @returns The folder.
  */
@@ -309,9 +300,7 @@ export function pushArchive(
 	local: string,
 	remote: string,
 ): Promise<CommandResult> {
-	return target.platform === 'ios'
-		? pushInParts(local, remote, target)
-		: target.push(local, remote, TRANSFER_TIMEOUT_MS);
+	return pushInParts(local, remote, target);
 }
 
 /**
@@ -326,24 +315,7 @@ export function pullArchive(
 	remote: string,
 	local: string,
 ): Promise<CommandResult> {
-	return target.platform === 'ios'
-		? pullInParts(remote, local, target)
-		: target.pull(remote, local, TRANSFER_TIMEOUT_MS);
-}
-
-// Snapshots are kept per device, so an Android device picked without --serial is named by its serial.
-async function snapshotOwner(target: DeviceTarget): Promise<string> {
-	if (target.platform === 'ios') {
-		return target.udid;
-	}
-
-	if (target.serial) {
-		return target.serial;
-	}
-
-	const serial = await target.adb.run(['get-serialno'], ANDROID_TIMEOUTS.state);
-
-	return (serial.ok && serial.stdout.trim()) || 'device';
+	return pullInParts(remote, local, target);
 }
 
 /**
@@ -410,7 +382,7 @@ export async function saveSnapshot(
 		);
 	}
 
-	const owner = await snapshotOwner(target);
+	const owner = target.udid;
 	const directory = snapshotDirectory(target.platform, owner, options.snapshotRoot);
 	const local = join(directory, `${name}.tar.gz`);
 	const remote = `${target.staging}/ubd-snapshot-${name}-${crypto.randomUUID()}.tar.gz`;
@@ -456,7 +428,7 @@ export async function restoreSnapshot(
 		);
 	}
 
-	const owner = await snapshotOwner(target);
+	const owner = target.udid;
 	const local = join(
 		snapshotDirectory(target.platform, owner, options.snapshotRoot),
 		`${name}.tar.gz`,

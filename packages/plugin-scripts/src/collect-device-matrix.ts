@@ -6,7 +6,7 @@ import { runDevice } from './device-run';
 import { readMatrixConfig } from './matrix-config';
 
 const USAGE =
-	'Usage: bun packages/plugin-scripts/src/collect-device-matrix.ts --out <dir> [--port 9090] [--serial <adb serial> | --udid <iPhone UDID>] [--only <id,id>] [--device <name>] [--baseline <results.json>] [--channel <guild id>/<channel id>] [--lenient] [--leak-cycles <n>] [--full-leak-check] [--clear-staged]';
+	'Usage: bun packages/plugin-scripts/src/collect-device-matrix.ts --out <dir> [--port 9090] --udid <iPhone UDID> [--only <id,id>] [--device <name>] [--baseline <results.json>] [--channel <guild id>/<channel id>] [--lenient] [--leak-cycles <n>] [--full-leak-check] [--clear-staged]';
 
 /** Runs the matrix on one device given on the command line; `run-device-matrix.ts` runs every configured device. */
 async function main(): Promise<void> {
@@ -14,7 +14,6 @@ async function main(): Promise<void> {
 		options: {
 			port: { type: 'string', default: '9090' },
 			out: { type: 'string' },
-			serial: { type: 'string' },
 			ios: { type: 'boolean' },
 			udid: { type: 'string' },
 			only: { type: 'string' },
@@ -30,13 +29,12 @@ async function main(): Promise<void> {
 
 	if (!values.out) throw new Error(USAGE);
 
-	if (values.ios && !values.udid) throw new Error('Pass --udid with --ios.');
+	if (!values.udid?.trim()) throw new Error('Pass --udid to select an iPhone (iOS only).');
 
 	const out = resolve(values.out);
 	const device = openDevice({
-		name: values.device ?? (values.udid ? 'iOS' : 'Android'),
+		name: values.device ?? 'iOS',
 		port: Number(values.port),
-		serial: values.serial,
 		udid: values.udid,
 	});
 

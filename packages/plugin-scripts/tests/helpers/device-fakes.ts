@@ -75,7 +75,7 @@ export function fakeMatrixDevice(answers: Map<string, FakeAnswer>) {
 	const commands: string[][] = [];
 	const device: Device = {
 		name: 'Fake Phone',
-		target: { kind: 'android', serial: 'emulator-5554' },
+		target: { kind: 'ios', udid: 'phone' },
 		async evaluate(code) {
 			const answer = answers.get(code);
 

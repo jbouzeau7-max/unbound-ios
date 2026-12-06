@@ -13,12 +13,6 @@
 			"dependencies": ["loader-core", "loader-bootstrap", "libffi", "open-in-discord"]
 		},
 		{
-			"name": "loader-android",
-			"path": "android",
-			"kind": "platform-runtime",
-			"dependencies": ["loader-core", "loader-bootstrap"]
-		},
-		{
 			"name": "loader-bootstrap",
 			"path": "bootstrap",
 			"kind": "shared-bootstrap"

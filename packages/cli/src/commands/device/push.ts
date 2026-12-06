@@ -18,9 +18,9 @@ const schema = Type.Object({
 const pushCommand: CommandDefinition<typeof schema> = {
 	name: 'push',
 	description:
-		"Copy a file or folder from this computer into Discord's data on a rooted Android device (adb " +
-		"as root) or a jailbroken iPhone (jb-p1lot), creating its folders and giving it Discord's " +
-		'owner. A folder is unpacked over the target. Pass `restart` to relaunch Discord afterwards.',
+		"Copy a file or folder from this computer into Discord's data on a jailbroken iPhone (jb-p1lot), " +
+		"creating its folders and giving it Discord's owner. A folder is unpacked over the target. " +
+		'Pass `restart` to relaunch Discord afterwards.',
 	summary: "Copy a file or folder into Discord's data on the device.",
 	mcp: true,
 	schema,

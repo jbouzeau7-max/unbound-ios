@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-func TestDiscoverStableCandidateSelectsLatestAndroidVersion(t *testing.T) {
+func TestDiscoverStableCandidateDoesNotNeedAndroid(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/lookup":
@@ -47,7 +47,7 @@ func TestDiscoverStableCandidateSelectsLatestAndroidVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if candidate.Version != "350.9" || candidate.AndroidCode != 350008 {
+	if candidate.Version != "350.9" || candidate.AndroidCode != 0 {
 		t.Fatalf("selected %+v, want iOS 350.9 with Android 350008", candidate)
 	}
 }
@@ -81,12 +81,12 @@ func TestDiscoverStableCandidateSelectsLatestOfEachWhenAndroidIsAhead(t *testing
 		t.Fatal(err)
 	}
 
-	if candidate.Version != "350.8" || candidate.AndroidCode != 350009 {
+	if candidate.Version != "350.8" || candidate.AndroidCode != 0 {
 		t.Fatalf("selected %+v, want iOS 350.8 with Android 350009", candidate)
 	}
 }
 
-func TestDiscoverStableCandidateSkipsUnavailableAndroidVersion(t *testing.T) {
+func TestDiscoverStableCandidateIgnoresUnavailableAndroidVersion(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/lookup":
@@ -115,8 +115,8 @@ func TestDiscoverStableCandidateSkipsUnavailableAndroidVersion(t *testing.T) {
 	}
 
 	version := candidate.Version
-	if version != "" {
-		t.Fatalf("selected version %q, want no candidate", version)
+	if version != "350.8" {
+		t.Fatalf("selected version %q, want the iOS candidate", version)
 	}
 }
 
@@ -319,7 +319,7 @@ func TestLoaderReleaseTagsNameEachPlatformsOwnVersion(t *testing.T) {
 		candidate releaseCandidate
 		want      string
 	}{
-		"stable":        {releaseCandidate{Version: "352.0", AndroidCode: 351011}, "discord-352.0-ios discord-351.11-android-loader-1.4.0"},
+		"stable":        {releaseCandidate{Version: "352.0", AndroidCode: 351011}, "discord-352.0-ios"},
 		"testflight":    {releaseCandidate{Version: "352.0_118977"}, "discord-352.0_118977-ios-testflight"},
 		"android-beta":  {releaseCandidate{Version: "351.12-android-beta", AndroidCode: 351112}, "discord-351.12-android-beta-loader-1.4.0"},
 		"android-alpha": {releaseCandidate{Version: "352.8-android-alpha", AndroidCode: 352208}, "discord-352.8-android-alpha-loader-1.4.0"},
@@ -335,16 +335,16 @@ func TestLoaderReleaseTagsNameEachPlatformsOwnVersion(t *testing.T) {
 	}
 }
 
-func TestUnreleasedLoaderTagsReleaseWhenEitherPlatformIsNew(t *testing.T) {
+func TestUnreleasedLoaderTagsOnlyDependOnIOS(t *testing.T) {
 	for _, test := range []struct {
 		name     string
 		released []string
 		want     string
 	}{
-		{name: "both new", want: "discord-352.0-ios discord-351.11-android-loader-1.4.0"},
-		{name: "new Android only", released: []string{"discord-352.0-ios"}, want: "discord-351.11-android-loader-1.4.0"},
+		{name: "both new", want: "discord-352.0-ios"},
+		{name: "Android does not trigger iOS", released: []string{"discord-352.0-ios"}, want: ""},
 		{name: "new iOS only", released: []string{"discord-351.11-android-loader-1.4.0"}, want: "discord-352.0-ios"},
-		{name: "new loader only", released: []string{"discord-352.0-ios", "discord-351.11-android", "discord-351.11-android-loader-1.3.0"}, want: "discord-351.11-android-loader-1.4.0"},
+		{name: "Android loader does not trigger iOS", released: []string{"discord-352.0-ios", "discord-351.11-android", "discord-351.11-android-loader-1.3.0"}, want: ""},
 		{name: "both released", released: []string{"discord-352.0-ios", "discord-351.11-android-loader-1.4.0"}, want: ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -412,13 +412,13 @@ func stableCandidateFor(t *testing.T, itunesVersion, androidStable string, downl
 }
 
 func TestDiscoverStableCandidateTakesTheSameDiscordRelease(t *testing.T) {
-	if candidate := stableCandidateFor(t, "351.0", "351011", true); candidate.Version != "351.0" || candidate.AndroidCode != 351011 {
+	if candidate := stableCandidateFor(t, "351.0", "351011", true); candidate.Version != "351.0" || candidate.AndroidCode != 0 {
 		t.Fatalf("selected %+v, want iOS 351.0 with Android 351011", candidate)
 	}
 }
 
 func TestDiscoverStableCandidateTakesTheLatestOfEachPlatform(t *testing.T) {
-	if candidate := stableCandidateFor(t, "352.0", "351011", true); candidate.Version != "352.0" || candidate.AndroidCode != 351011 {
+	if candidate := stableCandidateFor(t, "352.0", "351011", true); candidate.Version != "352.0" || candidate.AndroidCode != 0 {
 		t.Fatalf("selected %+v, want iOS 352.0 with Android 351011", candidate)
 	}
 }

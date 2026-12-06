@@ -32,7 +32,7 @@ func TestLoaderSourcesEmbedNoJavaScript(t *testing.T) {
 	root := loaderRoot(t)
 	embedded := regexp.MustCompile(`R"JS\(|"\(\(\)\s*=>|"\(function\s*\(|@"\(function\s*\(`)
 
-	for _, directory := range []string{"core/src", "core/include", "android/module/src/main/cpp", "ios/sources", "android/module/src/main/kotlin"} {
+	for _, directory := range []string{"core/src", "core/include", "ios/sources"} {
 		err := filepath.Walk(filepath.Join(root, directory), func(path string, info os.FileInfo, err error) error {
 			if err != nil || info.IsDir() {
 				return err

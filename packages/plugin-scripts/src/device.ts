@@ -25,7 +25,7 @@ export type Device = {
 };
 
 /**
- * @description Opens a configured device: its debugger bridge, and `adb` or `jb-p1lot` for screenshots and swipes.
+ * @description Opens a configured device: its debugger bridge, and `jb-p1lot` for screenshots and swipes.
  * @param device The device from the matrix config.
  * @returns The device, open until {@link Device.close}.
  */

@@ -75,22 +75,24 @@ type androidTrackerIndex struct {
 
 func runReleaseCandidate(args []string) error {
 	set := flag.NewFlagSet("release-candidate", flag.ContinueOnError)
-	channel := set.String("channel", "", "stable, testflight, android-beta or android-alpha")
+	channel := set.String("channel", "", "stable or testflight")
 	bundleID := set.String("bundle-id", defaultBundleID, "Discord bundle identifier")
 	itunesURL := set.String("itunes-url", defaultItunesLookupURL, "iTunes Lookup endpoint")
-	androidTrackerURL := set.String("android-tracker", defaultAndroidTracker, "Android package tracker base URL")
-	sniffURL := set.String("sniff-url", envOr("DISCORD_SNIFF_URL", defaultSniffURL), "sniff service base URL")
 	resolvedVersion := set.String("version", "", "version the dkrypt action resolved: TestFlight version_build, or the App Store version")
 	githubAPIURL := set.String("github-api-url", defaultGithubAPI, "GitHub API base URL")
 	githubRepository := set.String("github-repository", os.Getenv("GITHUB_REPOSITORY"), "GitHub owner/repository")
 
-	root := set.String("root", ".", "loader root, whose version.json names the loader Android releases must carry")
+	root := set.String("root", ".", "loader root containing version.json")
 	if err := set.Parse(args); err != nil {
 		return err
 	}
 
-	if !isReleaseCandidateChannel(*channel) {
-		return errors.New("usage: release-candidate --channel <stable|testflight|android-beta|android-alpha>")
+	if strings.HasPrefix(*channel, "android-") {
+		return errAndroidUnsupported
+	}
+
+	if *channel != "stable" && *channel != "testflight" {
+		return errors.New("usage: release-candidate --channel <stable|testflight>")
 	}
 
 	if *githubRepository == "" || os.Getenv("GITHUB_TOKEN") == "" {
@@ -103,18 +105,16 @@ func runReleaseCandidate(args []string) error {
 	}
 
 	config := releasePollConfig{
-		channel:           *channel,
-		bundleID:          *bundleID,
-		itunesLookupURL:   *itunesURL,
-		androidTrackerURL: strings.TrimRight(*androidTrackerURL, "/"),
-		sniffURL:          strings.TrimRight(*sniffURL, "/"),
-		githubAPIURL:      strings.TrimRight(*githubAPIURL, "/"),
-		githubRepository:  *githubRepository,
-		resolvedVersion:   strings.TrimSpace(*resolvedVersion),
-		loaderVersion:     currentLoader,
-		githubToken:       os.Getenv("GITHUB_TOKEN"),
-		httpClient:        lookupClient(releasePollRequestLimit),
-		now:               time.Now,
+		channel:          *channel,
+		bundleID:         *bundleID,
+		itunesLookupURL:  *itunesURL,
+		githubAPIURL:     strings.TrimRight(*githubAPIURL, "/"),
+		githubRepository: *githubRepository,
+		resolvedVersion:  strings.TrimSpace(*resolvedVersion),
+		loaderVersion:    currentLoader,
+		githubToken:      os.Getenv("GITHUB_TOKEN"),
+		httpClient:       lookupClient(releasePollRequestLimit),
+		now:              time.Now,
 	}
 
 	candidate, err := discoverReleaseCandidate(context.Background(), config)
@@ -175,17 +175,11 @@ func newestAppStoreVersion(itunesVersion, resolvedVersion string) string {
 	return resolvedVersion
 }
 
-// loaderReleaseTags names the releases a candidate needs. Android tags carry the loader version, so a loader
-// release with no new Discord still rebuilds every Android channel; the sideloaded IPA is refreshed in place.
+// loaderReleaseTags names the active iOS releases; legacy Android helpers remain for historical fixtures only.
 func loaderReleaseTags(channel, loader string, candidate releaseCandidate) ([]string, error) {
 	switch channel {
 	case "stable":
-		androidVersion, err := discordVersionForAndroidCode(candidate.AndroidCode)
-		if err != nil {
-			return nil, err
-		}
-
-		return []string{releaseTag(candidate.Version, "ios"), androidReleaseTag(releaseTag(androidVersion, "android"), loader)}, nil
+		return []string{releaseTag(candidate.Version, "ios")}, nil
 	case "testflight":
 		return []string{releaseTag(candidate.Version, "ios-testflight")}, nil
 	}
@@ -296,28 +290,13 @@ func lookupItunesApp(ctx context.Context, client *http.Client, endpoint, bundleI
 }
 
 func discoverStableCandidate(ctx context.Context, config releasePollConfig, itunesVersion string) (releaseCandidate, error) {
-	if _, err := androidCodeForDiscordVersion(itunesVersion); err != nil {
+	if _, err := compareDiscordVersions(itunesVersion, itunesVersion); err != nil {
 		return releaseCandidate{}, fmt.Errorf("read the iTunes version %q: %w", itunesVersion, err)
 	}
 
-	androidCode, err := lookupAndroidStable(ctx, config.httpClient, config.androidTrackerURL)
-	if err != nil {
-		return releaseCandidate{}, err
-	}
+	fmt.Printf("::notice title=release poll::latest iOS stable is iTunes %s\n", itunesVersion)
 
-	available, err := verifyAndroidBasePackage(ctx, config.httpClient, config.androidTrackerURL, androidCode)
-	if err != nil {
-		return releaseCandidate{}, err
-	}
-
-	if !available {
-		fmt.Printf("::notice title=release poll::Android stable version %d is not downloadable yet; waiting for it\n", androidCode)
-		return releaseCandidate{}, nil
-	}
-
-	fmt.Printf("::notice title=release poll::latest stable is iTunes %s and Android %d\n", itunesVersion, androidCode)
-
-	return releaseCandidate{Version: itunesVersion, AndroidCode: androidCode}, nil
+	return releaseCandidate{Version: itunesVersion}, nil
 }
 
 func lookupAndroidStable(ctx context.Context, client *http.Client, trackerURL string) (int, error) {

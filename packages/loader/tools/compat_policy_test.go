@@ -36,8 +36,8 @@ func TestLoadCompatPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if policy.Minimum["android"] == "" || policy.Minimum["ios"] == "" || policy.ReminderDays != 30 {
-		t.Fatalf("the tracked policy must set both minimums and a 30 day reminder: %+v", policy)
+	if policy.Minimum["android"] != "" || policy.Minimum["ios"] == "" || policy.ReminderDays != 30 {
+		t.Fatalf("the tracked policy must set only the iOS minimum and a 30 day reminder: %+v", policy)
 	}
 
 	root := t.TempDir()

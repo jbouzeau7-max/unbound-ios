@@ -2,15 +2,14 @@ import type { CommandErrorCode } from '@unbound-app/debugger-protocol/registry';
 
 import type { CommandResult, CommandRunner } from '~/lib/run-command';
 import type { PilotTarget, ShellResult } from '~/lib/pilot';
-import { openAndroidTarget } from '~/lib/android-target';
 import { openIOSTarget } from '~/lib/ios-target';
 
 /**
- * One device Discord runs on, reached over adb (Android) or jb-p1lot (iPhone). Opened once from the
- * CLI flags; every device feature goes through it instead of building its own adb or pilot calls.
+ * One iPhone Discord runs on, reached over jb-p1lot. Opened once from the CLI flags;
+ * every device feature goes through it instead of building its own pilot calls.
  */
 
-export type DevicePlatform = 'android' | 'ios';
+export type DevicePlatform = 'ios';
 
 /** Why no device could be opened: `invalid-input` for contradicting flags, else `no-device`. */
 export type DeviceTargetError = { error: string; code: CommandErrorCode };
@@ -22,12 +21,10 @@ export type DeviceTargetOptions = DeviceFlags & {
 	run?: CommandRunner;
 	/** The jb-p1lot binary; found on the PATH when left out. */
 	pilot?: string;
-	/** The adb binary; `adb` on the PATH when left out. */
-	adb?: string;
 };
 
 type TargetBase = {
-	/** The device's adb serial or UDID, or a description when the serial is unknown. */
+	/** The device's UDID. */
 	id: string;
 	/** A folder on the device files can be staged in before they are moved into Discord's data. */
 	staging: string;
@@ -46,21 +43,6 @@ type TargetBase = {
 	restartDiscord(): Promise<ShellResult>;
 };
 
-/** How to call adb for this device, for features only Android has, such as logcat. */
-export type AdbCommand = {
-	program: string;
-	/** Prefixes adb arguments with the device's serial, when one was given. */
-	argv: (args: string[]) => string[];
-	run: (args: string[], timeoutMs: number) => Promise<CommandResult>;
-};
-
-export type AndroidTarget = TargetBase & {
-	platform: 'android';
-	/** The serial the device was picked by, if any. */
-	serial?: string;
-	adb: AdbCommand;
-};
-
 export type IOSTarget = TargetBase & {
 	platform: 'ios';
 	udid: string;
@@ -68,7 +50,7 @@ export type IOSTarget = TargetBase & {
 	pilot: PilotTarget;
 };
 
-export type DeviceTarget = AndroidTarget | IOSTarget;
+export type DeviceTarget = IOSTarget;
 
 /**
  * @description Reads which platform the device flags pick.
@@ -76,21 +58,18 @@ export type DeviceTarget = AndroidTarget | IOSTarget;
  * @returns The platform, or why the flags contradict each other.
  */
 export function devicePlatform(flags: DeviceFlags): DevicePlatform | DeviceTargetError {
-	const onIOS = Boolean(flags.ios) || flags.udid !== void 0;
-
-	if (onIOS && flags.serial !== void 0) {
+	if (flags.serial !== void 0 || flags.ios === false) {
 		return {
-			error: 'Pass either --serial for an Android device or --ios/--udid for an iPhone, not both.',
+			error: 'This fork supports iOS devices only. Use --udid to select an iPhone; Android/adb is unsupported.',
 			code: 'invalid-input',
 		};
 	}
 
-	return onIOS ? 'ios' : 'android';
+	return 'ios';
 }
 
 /**
- * @description Opens the device the flags pick: checks an Android device answers over adb, or picks
- * the one iPhone whose jb-p1lot bridge runs when no UDID is given.
+ * @description Opens the iPhone the flags pick, or the one iPhone whose jb-p1lot bridge runs when no UDID is given.
  * @param options The device flags, and the runner and binaries to use.
  * @returns The device, or why it cannot be reached.
  */
@@ -103,7 +82,7 @@ export async function openDeviceTarget(
 		return platform;
 	}
 
-	const target = await (platform === 'ios' ? openIOSTarget(options) : openAndroidTarget(options));
+	const target = await openIOSTarget(options);
 
 	return 'error' in target ? { error: target.error, code: 'no-device' } : target;
 }

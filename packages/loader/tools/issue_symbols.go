@@ -73,6 +73,10 @@ func runSymbolicateIssue(args []string) error {
 		return nil
 	}
 
+	if crash.platform == "android" {
+		return errAndroidUnsupported
+	}
+
 	if crash.platform == "ios" && !crashingThreadHasLoaderFrames(crash.stack) {
 		fmt.Println("The crashing thread has no Unbound frames; nothing to symbolicate.")
 		return nil

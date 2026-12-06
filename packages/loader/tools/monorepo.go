@@ -29,7 +29,11 @@ type workspaceModule struct {
 
 func runPlatform(args []string) error {
 	if len(args) < 2 {
-		return errors.New("usage: platform <build|test> <ios|android> [flags]")
+		return errors.New("usage: platform <build|test> ios [flags]")
+	}
+
+	if args[1] == "android" {
+		return errAndroidUnsupported
 	}
 
 	set := flag.NewFlagSet("platform", flag.ContinueOnError)
@@ -57,7 +61,11 @@ func runPlatformWithRunner(action, platform, root, configuration string, runner 
 		return fmt.Errorf("unknown platform action %q", action)
 	}
 
-	if platform != "ios" && platform != "android" {
+	if platform == "android" {
+		return errAndroidUnsupported
+	}
+
+	if platform != "ios" {
 		return fmt.Errorf("unknown platform %q", platform)
 	}
 
@@ -65,28 +73,11 @@ func runPlatformWithRunner(action, platform, root, configuration string, runner 
 		return errors.New("configuration must be debug or release")
 	}
 
-	if platform == "ios" {
-		if action == "build" {
-			return buildTweak(buildOptions{root: root, configuration: configuration}, runner)
-		}
-
-		return runGoAndCoreTests(root, runner)
-	}
-
 	if action == "build" {
-		target := ":module:assembleRelease"
-		if configuration == "debug" {
-			target = ":module:assembleDebug"
-		}
-
-		return runModuleGradle(root, target, runner)
+		return buildTweak(buildOptions{root: root, configuration: configuration}, runner)
 	}
 
-	if err := runCoreTests(root, runner); err != nil {
-		return err
-	}
-
-	return runModuleGradle(root, ":module:testDebugUnitTest", runner)
+	return runGoAndCoreTests(root, runner)
 }
 
 func runModuleGradle(root, task string, runner commandRunner) error {
@@ -119,18 +110,6 @@ func runValidate(args []string) error {
 		return err
 	}
 
-	if err := usePinnedJDK(); err != nil {
-		return err
-	}
-
-	if err := runModuleGradle(rootPath, ":module:testDebugUnitTest", defaultRunner); err != nil {
-		return err
-	}
-
-	if err := runModuleGradle(rootPath, ":module:assembleRelease", defaultRunner); err != nil {
-		return err
-	}
-
 	if runtime.GOOS == "darwin" {
 		return buildTweak(buildOptions{root: rootPath, configuration: "release"}, defaultRunner)
 	}
@@ -157,7 +136,7 @@ func runDependencies(args []string) error {
 		return err
 	}
 
-	for _, path := range []string{"go.mod", "core/CMakeLists.txt", "android/gradlew", "ios/Makefile"} {
+	for _, path := range []string{"go.mod", "core/CMakeLists.txt", "ios/Makefile"} {
 		if _, err := os.Stat(filepath.Join(rootPath, path)); err != nil {
 			return fmt.Errorf("required repository path %s is unavailable: %w", path, err)
 		}

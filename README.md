@@ -1,187 +1,105 @@
 <div align="center">
 
-<img src="./assets/logo.png" width="120" alt="Unbound logo" />
+<img src="./assets/logo.png" width="120" alt="Logo Unbound" />
 
-<h1>Unbound</h1>
+<h1>Unbound iOS</h1>
 
-<b>A client modification for Discord on mobile.</b>
+<b>Fork privé de Unbound, consacré à Discord sur iPhone.</b>
 
-Install plugins, themes, fonts, and icon packs on the official Discord app, on both iOS and Android.
-
-<br />
-
-[![Stars](https://img.shields.io/github/stars/marioparaschiv/unbound?style=for-the-badge&labelColor=0c0c0c&color=c03f4e)](https://github.com/marioparaschiv/unbound/stargazers)
-[![Discord](https://img.shields.io/discord/950850315601711176?style=for-the-badge&label=discord&labelColor=0c0c0c&color=c03f4e)](https://discord.gg/rMdzhWUaGT)
-[![License](https://img.shields.io/badge/license-GPL--3.0-c03f4e?style=for-the-badge&labelColor=0c0c0c)](./LICENSE)
-
-**[Documentation](https://unbound.rip/docs)** · [Install](https://unbound.rip/install) · [Discord](https://discord.gg/rMdzhWUaGT)
+[Guide du fork](./docs/ios-fork.md) · [Releases du fork](https://github.com/jbouzeau7-max/unbound-ios/releases) · [Licence GPL-3.0](./LICENSE)
 
 </div>
 
-<!-- TODO: add a hero screenshot or demo GIF of Unbound running here (drop assets into ./assets and reference them). -->
+## Origine et périmètre
 
-## Contents
+Ce dépôt, **`jbouzeau7-max/unbound-ios`**, est un fork de [marioparaschiv/unbound](https://github.com/marioparaschiv/unbound), initialement basé sur le commit [`9035a45`](https://github.com/marioparaschiv/unbound/commit/9035a45cb994301be7dcb728b7b9b610761c19b3). Il conserve le travail, les crédits et la licence du projet d’origine. Ce n’est ni une distribution officielle de Discord ni une release officielle de l’équipe Unbound.
 
-- **For Users:** [What Is Unbound?](#what-is-unbound) · [Features](#features) · [Installation](#installation)
-- **For Developers:** [Creating Add-ons](#creating-add-ons) · [Developing Unbound](#developing-unbound) · [Architecture](#architecture)
-- **Project:** [Contributing](#contributing) · [Acknowledgements](#acknowledgements) · [Star History](#star-history) · [License](#license)
+Le périmètre de production de ce fork est **exclusivement iOS** : client, plugins compatibles iOS et chargeur natif iOS. Android n’est pas une cible de compilation, de publication ou de support. Des références historiques ou abstractions communes peuvent subsister dans les sources et la documentation héritée ; elles ne constituent pas une prise en charge Android.
 
-## For Users
+Unbound est une modification du client Discord qui permet de charger des addons : plugins, thèmes, polices et packs d’icônes. Les changements internes de Discord peuvent casser cette intégration. Une compilation réussie ne prouve pas la compatibilité sur iPhone et ce fork ne promet pas de corriger tous les bugs, ni de rendre tous les plugins compatibles.
 
-### What Is Unbound?
+## Télécharger : quel fichier choisir ?
 
-Unbound is a client modification for the official Discord mobile app. It runs inside Discord and exposes a stable API for add-ons, so plugins, themes, fonts, and icon packs can be installed without patching Discord manually.
+Les [GitHub Releases du fork](https://github.com/jbouzeau7-max/unbound-ios/releases) sont la référence pour ses livrables. Le dépôt est privé : il faut un accès GitHub autorisé pour les consulter et les télécharger.
 
-Add-ons have direct access to the modules, state, and UI that Discord itself uses. They can patch both Discord's behavior and its React components. Every change is reversible: disabling an add-on returns Discord to its stock state.
+- **Bundle JavaScript / bytecode Hermes** : le client Unbound injecté dans Discord, et les bundles des plugins. Les archives ZIP correspondantes ne s’installent pas comme une application iOS. Il faut déjà un chargeur fonctionnel et compatible.
+- **Chargeur natif `.dylib` / paquet `.deb`** : le code qui permet l’injection. Le `.deb` produit vise un jailbreak rootless compatible ; la bibliothèque `.dylib` est un composant natif, pas une application. Sa présence seule ne suffit pas à fabriquer une IPA utilisable.
+- **IPA installable et signée** : une application Discord préparée avec le chargeur et ses dépendances, puis signée et provisionnée pour l’appareil ou la méthode d’installation. **La chaîne de release du fork ne fournit pas actuellement d’IPA.** Elle ne fournit ni copie déchiffrée de Discord ni identité de signature Apple.
 
-Unbound runs on iOS and Android through a single native bridge. iOS is the primary platform, and Android support is at an early stage.
+Ne renommez pas une archive ZIP ou un `.deb` en `.ipa`. Les outils de sideloading ne peuvent pas transformer un simple bundle JS en application. Les guides amont qui proposent `Unbound.ipa`, `loader-latest` ou `repo.unbound.rip` concernent les distributions **amont**, pas ce fork.
 
-This repository contains the client, the plugins and the native loaders that install Unbound on a device. The loaders live in [`packages/loader`](packages/loader): a shared C++ core, the iOS tweak and the Android Xposed module, built and released by the `loader-*` workflows.
+## Mises à jour et autonomie
 
-### Features
+Le contrat de publication du fork est un tag **`ios-vX.Y.Z`**, correspondant à la version de `packages/loader/version.json`. Les artefacts doivent être construits depuis le commit tagué par la même exécution CI, puis publiés dans les Releases de ce dépôt avec leurs métadonnées et sommes de contrôle. Une publication n’est acquise qu’après réussite des contrôles et de la compilation native ; voir le [contrat détaillé](./docs/ios-fork.md#contrat-de-publication).
 
-| Feature         | Description                                                             |
-| --------------- | ----------------------------------------------------------------------- |
-| Add-ons         | Plugins, themes, fonts, and icon packs for the stock Discord app.       |
-| Hot reloading   | Add-ons update at runtime without restarting Discord.                   |
-| Error isolation | A failing add-on is caught and recorded instead of crashing the app.    |
-| Recovery mode   | Returns Discord to a working state when an add-on or bundle breaks it.  |
-| Cross-platform  | iOS and Android share one native bridge and behave the same way.        |
-| Typed SDK       | `@unbound-app/api` provides type definitions for the entire client API. |
+Une Release GitHub ne remplace pas automatiquement le serveur de mise à jour d’Unbound. Le chargeur utilise encore par défaut `https://builds.unbound.rip/`, et le catalogue de plugins ainsi que plusieurs fonctions réseau utilisent l’API amont. Les liens privés de GitHub ne sont pas un flux public directement exploitable par le chargeur. Les signatures de bundles, l’attestation native et la signature Apple sont trois mécanismes distincts.
 
-### Installation
+Pour tester son propre client sans publier de serveur, on peut compiler localement, servir le bundle sur son réseau de confiance et configurer l’URL personnalisée du chargeur. Des plugins déjà compilés peuvent aussi être copiés localement. Cela rend le code testé indépendant du catalogue amont, mais ne réimplémente ni marketplace, ni comptes, ni synchronisation. L’[audit des chemins et URL](./docs/ios-fork.md#services-et-url-encore-liés-à-lamont) décrit exactement ce qui reste externe et les limites de confiance.
 
-Follow the [installation guide](https://unbound.rip/docs/user/installing) for your platform:
+## Développer et vérifier
 
-| Platform                | Method                                                                      |
-| ----------------------- | --------------------------------------------------------------------------- |
-| iOS without a jailbreak | Sideload with SideStore, Feather, or AltStore, or install the `.ipa` file.  |
-| iOS with a jailbreak    | Install from the `repo.unbound.rip` package repository.                     |
-| Android                 | Xposed module. Support is early, and no official download is available yet. |
-
-For problems after installation, see [Troubleshooting](https://unbound.rip/docs/user/troubleshooting).
-
-## For Developers
-
-### Creating Add-ons
-
-1. Create a project with the CLI:
-
-    ```bash
-    bunx @unbound-app/cli create
-    ```
-
-2. Set the add-on `type` in its [manifest](https://unbound.rip/docs/developer/publishing/manifest):
-
-    | Type      | Purpose                                                                                                |
-    | --------- | ------------------------------------------------------------------------------------------------------ |
-    | Plugin    | Changes Discord's behavior through UI and patches. The client runs its `start()` / `stop()` lifecycle. |
-    | Theme     | Overrides colors and can set a custom background.                                                      |
-    | Font      | Registers custom font families natively.                                                               |
-    | Icon pack | Replaces Discord's built-in assets.                                                                    |
-
-3. Build against [`@unbound-app/api`](packages/api) for typed access to `metro`, `storage`, `toasts`, and the rest of the client API.
-
-The [add-on documentation](https://unbound.rip/docs/developer/concepts) covers the manifest, the lifecycle, the SDK, and publishing.
-
-### Developing Unbound
-
-Requirements: [Bun](https://bun.sh) and a device or emulator with Unbound installed.
-
-1. Clone the repository and install the dependencies:
-
-    ```bash
-    git clone https://github.com/marioparaschiv/unbound
-    cd unbound
-    bun install
-    ```
-
-2. Start the development server. It rebuilds the bundle on every change and serves it on the local network (port `3000` by default, configurable with `PORT`):
-
-    ```bash
-    bun run --filter @unbound-app/client dev
-    ```
-
-3. Set your Unbound installation's bundle URL to the printed LAN address, then restart Discord. See [Building Unbound](https://unbound.rip/docs/developer/core/building) for the exact steps.
-
-To build once without watching for changes, run `build`, then `serve`:
+Il faut Bun pour les workspaces JavaScript/TypeScript, Go pour l’outillage du chargeur, et un iPhone avec une installation compatible pour les tests réels. La compilation native iOS nécessite macOS/Xcode, un SDK iOS, Theos et les dépendances natives ; elle ne se valide pas entièrement dans un environnement Linux.
 
 ```bash
-bun run --filter @unbound-app/client build
-bun run --filter @unbound-app/client serve
+git clone --recurse-submodules https://github.com/jbouzeau7-max/unbound-ios.git
+cd unbound-ios
+bun install
+bun run typecheck
+bun run client:test
+bun run plugins:validate
+bun run plugins:test
+bun run loader:test
+bun run loader:validate
 ```
 
-The [debugger](https://unbound.rip/docs/developer/tools/debugger) (`bunx @unbound-app/debugger`) evaluates code and streams logs from the device.
+Une dépendance ou un sous-module indisponible est un échec à diagnostiquer, pas une raison de récupérer silencieusement un ancien binaire amont. Les workflows sous [`.github/workflows`](./.github/workflows) décrivent l’environnement de compilation utilisé par le fork.
 
-### Architecture
+Pour reconstruire et servir le client sur le réseau local :
 
-<a href="https://excalidraw.com/#json=toyaW8MVsKURvdevh43vD,jXFiv9Ih1SKpcSmXbqXzsQ">
-    <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="./assets/architecture-overview-dark.svg" />
-        <img src="./assets/architecture-overview-light.svg" alt="Unbound's architecture: the build pipeline, the four layers inside Discord on the phone, unbound.rip, and the developer tooling" />
-    </picture>
-</a>
+```bash
+bun run --cwd packages/client dev
+```
 
-1. A platform-specific native loader patches Discord to run JavaScript, then injects the client bundle.
-2. On boot, the client traps Discord's Metro registry (`__r`/`__d`) and wraps every module factory. That gives it a searchable view of Discord's internal modules.
-3. Add-ons find modules through the Metro layer (`findByProps`, `findByName`, `findStore`) and patch them, both plain functions and React components, with [possess](https://www.npmjs.com/package/possess).
-4. The client calls into the loader for native capabilities such as reload, the filesystem, and `evaluateBytecode`.
-5. The client runs on a single `initialize` / `shutdown` lifecycle. Each manager starts its add-ons on startup and tears them down on shutdown, and settings are saved before the global is cleared.
+Ou, sans surveillance des changements :
 
-Click the overview to open the [full diagram on Excalidraw](https://excalidraw.com/#json=toyaW8MVsKURvdevh43vD,jXFiv9Ih1SKpcSmXbqXzsQ), where you can zoom and pan. It is also here as an SVG ([light](./assets/architecture-light.svg), [dark](./assets/architecture-dark.svg)), and the [Architecture](https://unbound.rip/docs/developer/core/architecture) page walks through each part.
+```bash
+bun run --cwd packages/client build
+bun run --cwd packages/client serve
+```
 
-#### Packages
+Sur l’iPhone, l’URL doit être celle de l’ordinateur affichée par le serveur, pas `localhost`. Les instructions de configuration, de récupération et les précautions de signature sont dans le [guide iOS du fork](./docs/ios-fork.md). Les contrôles CI ne remplacent pas la [checklist sur iPhone réel](./docs/ios-fork.md#checklist-courte-sur-un-iphone-réel).
 
-The client is the runtime that ships into Discord. The remaining packages support it:
+## Organisation du code
 
-| Package                                  | What it is                                                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`packages/client`](packages/client)     | The Unbound runtime, the bundle that ships into Discord.                                         |
-| [`packages/cli`](packages/cli)           | The `ubd` CLI for scaffolding and managing add-on projects.                                      |
-| [`packages/debugger`](packages/debugger) | A REPL/CLI that connects to a running client to eval code, stream logs, and push add-on bundles. |
-| [`packages/api`](packages/api)           | Public type declarations that add-on developers build against.                                   |
-| [`packages/logger`](packages/logger)     | A small, dependency-free scoped logger with ANSI colors.                                         |
-| [`packages/utils`](packages/utils)       | Per-file utilities, each imported individually for tree-shaking.                                 |
-| [`packages/types`](packages/types)       | Shared TypeScript types used across the project.                                                 |
+Le runtime est dans [`packages/client`](./packages/client), les plugins dans [`packages/plugins`](./packages/plugins), et le chargeur dans [`packages/loader`](./packages/loader), avec son cœur commun C++ et son intégration iOS. Le SDK public est dans [`packages/api`](./packages/api) ; [`packages/cli`](./packages/cli) et [`packages/debugger`](./packages/debugger) fournissent les outils de développement.
 
-## Project
+[`apps/web`](./apps/web) contient le serveur et le site amont. Leur présence dans le monorepo ne signifie pas qu’un service du fork est déployé. Le code de ce fork peut être compilé et distribué sans recréer ce site, mais les fonctionnalités connectées restent dépendantes de leur fournisseur tant qu’elles ne sont pas explicitement remplacées ou désactivées.
 
-### Contributing
+La [documentation héritée](./docs), notamment [l’architecture](./docs/developer/core/architecture.mdx), [les plugins](./docs/developer/getting-started/first-plugin.mdx) et [le stockage iOS](./docs/developer/loader/ios.mdx), reste utile pour comprendre le projet. Ses instructions multiplateformes et ses liens de téléchargement amont ne constituent pas le contrat de distribution du fork ; le présent README et [`docs/ios-fork.md`](./docs/ios-fork.md) font foi pour ce périmètre.
 
-Contributions are welcome. Before opening a PR:
+## Sécurité des plugins et signalement
 
-1. Run `bun run lint` and `bun run fmt:check` from the repo root. Both are enforced in CI.
-2. Confirm that the client builds.
-3. Write commit messages in the [Angular convention](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, ...). A commit hook enforces this.
-4. Keep the PR focused and up to date with `main`.
+Un plugin exécute du code dans le contexte de Discord et peut accéder à des fonctions natives. Les protections contre les crashes, le consentement et les signatures ne sont pas une garantie d’innocuité ni un bac à sable de sécurité. N’installez que du code et des mises à jour dont vous connaissez la provenance, et activez les plugins un par un.
 
-### Acknowledgements
+Sauvegardez le dossier Unbound avant un test. Ne publiez jamais de jeton Discord/GitHub, certificat Apple, profil de provisionnement ou fichier de réglages non expurgé. Une alerte d’intégrité ne doit pas être ignorée pour obtenir une application « qui démarre ».
 
-Unbound wouldn't exist without the work of:
+Pour un problème propre au fork, utilisez [ses issues](https://github.com/jbouzeau7-max/unbound-ios/issues), avec le commit testé, les versions iOS/Discord/chargeur, les plugins actifs et des étapes de reproduction. Certains boutons de signalement intégrés pointent encore vers l’amont : vérifiez la destination avant l’envoi. Ne déclarez pas un bug corrigé sans préciser les tests effectivement réalisés.
 
-- [@acquitelol](https://github.com/acquitelol) for the bundle, the debugger, and several ideas.
-- [@castdrian](https://github.com/castdrian) for the iOS loader, vbound, autosupport, the automatic decryption service, and build automation / CI pipelines.
-- [@NotZoeyDev](https://github.com/NotZoeyDev) for [Enmity](https://github.com/enmity-mod), and for paving the way for client modifications on iOS and mobile in general.
-- [@rushiiMachine](https://github.com/rushiiMachine) for [libunbound-android](https://github.com/marioparaschiv/unbound/tree/main/packages/loader/android), now part of the loader.
+## Contribuer
 
-<div align="center">
+Lisez [`AGENTS.md`](./AGENTS.md), respectez les conventions des fichiers voisins et gardez les changements ciblés. Exécutez les contrôles de types, de formatage, de lint et les tests correspondant aux composants modifiés. Une modification de plugin doit aussi être vérifiée sur l’appareil : activation, désactivation, redémarrage et récupération.
 
-<a href="https://github.com/marioparaschiv/unbound/graphs/contributors">
-	<img src="https://contrib.rocks/image?repo=marioparaschiv/unbound" alt="Contributors" />
-</a>
+## Remerciements
 
-</div>
+Ce fork remercie d’abord [Mario P. / @marioparaschiv](https://github.com/marioparaschiv) et [l’ensemble des contributeurs d’Unbound](https://github.com/marioparaschiv/unbound/graphs/contributors). Les remerciements complets du README amont sont conservés ci-dessous :
 
-### Star History
+- [@acquitelol](https://github.com/acquitelol), pour le bundle, le debugger et plusieurs idées.
+- [@castdrian](https://github.com/castdrian), pour le chargeur iOS, vbound, autosupport, le service de déchiffrement automatique et l’automatisation des builds / pipelines CI.
+- [@NotZoeyDev](https://github.com/NotZoeyDev), pour [Enmity](https://github.com/enmity-mod) et pour avoir ouvert la voie aux modifications de clients sur iOS et sur mobile en général.
+- [@rushiiMachine](https://github.com/rushiiMachine), pour [libunbound-android](https://github.com/marioparaschiv/unbound/tree/main/packages/loader/android), désormais intégré au chargeur amont. Ce crédit historique demeure même si Android est hors du périmètre du fork.
 
-<div align="center">
+Le [serveur Discord amont](https://discord.gg/rMdzhWUaGT), la [documentation en ligne amont](https://unbound.rip/docs) et [l’historique des étoiles amont](https://star-history.com/#marioparaschiv/unbound&Date) restent les ressources du projet d’origine ; ils ne sont pas des services propres à ce dépôt privé.
 
-<a href="https://star-history.com/#marioparaschiv/unbound&Date">
-	<img src="https://api.star-history.com/svg?repos=marioparaschiv/unbound&type=Date" alt="Star history chart" width="600" />
-</a>
+## Licence
 
-</div>
-
-### License
-
-Unbound is licensed under the [GNU General Public License v3.0](./LICENSE).
+Unbound et ce fork restent sous [GNU General Public License v3.0 — GPL-3.0](./LICENSE). Le texte intégral de la licence est conservé dans `LICENSE`, ainsi que les notices de droits et les licences des composants tiers dans leurs emplacements d’origine. Toute redistribution doit respecter cette licence, notamment les obligations relatives au code source correspondant et aux notices. Le caractère privé du dépôt ne change pas la licence et ne donne aucun droit supplémentaire sur Discord ou sur les services amont.

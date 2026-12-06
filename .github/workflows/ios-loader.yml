@@ -1,0 +1,96 @@
+name: iOS Native Loader
+
+on:
+    workflow_dispatch:
+    workflow_call:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ios-native-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    build:
+        runs-on: macos-15
+        timeout-minutes: 45
+        defaults:
+            run:
+                working-directory: packages/loader
+        env:
+            HOMEBREW_NO_AUTO_UPDATE: '1'
+            HOMEBREW_NO_INSTALL_CLEANUP: '1'
+            THEOS: ${{ github.workspace }}/theos
+        steps:
+            - name: Checkout current sources and native submodules
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  persist-credentials: false
+                  submodules: recursive
+            - name: Verify native submodules
+              run: |
+                  set -euo pipefail
+                  status="$(git submodule status --recursive -- .)"
+                  printf '%s\n' "$status"
+                  if printf '%s\n' "$status" | grep -Eq '^[+-U]'; then exit 1; fi
+                  test -f vendor/libffi/configure.ac
+                  test -d ios/extensions/OpenInDiscord/.git || test -f ios/extensions/OpenInDiscord/.git
+            - name: Setup Go tools
+              uses: ./.github/actions/setup-go-tools
+            - name: Install native build tools
+              run: |
+                  set -euo pipefail
+                  brew install ldid make autoconf automake libtool
+                  {
+                      echo "$(brew --prefix autoconf)/bin"
+                      echo "$(brew --prefix automake)/bin"
+                      echo "$(brew --prefix libtool)/bin"
+                  } >> "$GITHUB_PATH"
+            - name: Prepare Theos and iOS SDKs
+              run: |
+                  set -euo pipefail
+                  git clone --recursive https://github.com/theos/theos "$THEOS"
+                  sdks="$(mktemp -d)"
+                  git clone --depth 1 https://github.com/theos/sdks "$sdks"
+                  mkdir -p "$THEOS/sdks"
+                  for sdk in "$sdks"/*.sdk; do
+                      test -d "$sdk"
+                      rm -rf "$THEOS/sdks/$(basename "$sdk")"
+                      mv "$sdk" "$THEOS/sdks/"
+                  done
+                  git -C "$THEOS" rev-parse HEAD > theos-revision.txt
+                  git -C "$sdks" rev-parse HEAD > sdks-revision.txt
+                  rm -rf "$sdks"
+            - name: Stamp checked-in loader version
+              run: |
+                  set -euo pipefail
+                  version="$(unbound-tools loader-version)"
+                  unbound-tools loader-version --set "$version"
+            - name: Build rootless iOS loader from current commit
+              run: unbound-tools build tweak --configuration release --non-interactive
+            - name: Collect native assets and source identity
+              run: |
+                  set -euo pipefail
+                  mkdir -p ios-native
+                  found=false
+                  for package in ios/packages/*.deb; do
+                      test -s "$package"
+                      cp "$package" ios-native/
+                      found=true
+                  done
+                  test "$found" = true
+                  cp theos-revision.txt sdks-revision.txt ios-native/
+                  git rev-parse HEAD > ios-native/commit.txt
+                  git submodule status --recursive -- . > ios-native/submodules.txt
+                  if [ -d ios/.theos/obj/arm64/Unbound.dylib.dSYM ]; then
+                      ditto -c -k --keepParent ios/.theos/obj/arm64/Unbound.dylib.dSYM ios-native/unbound-ios-symbols.zip
+                  fi
+                  printf '%s\n' 'Rootless iOS tweak, built from this commit. No IPA or Apple signing is provided. No upstream release-attestation key was used; a runtime warning is expected.' > ios-native/BUILD-NOTES.txt
+            - name: Upload native build
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+              with:
+                  name: ios-native-${{ github.sha }}
+                  path: packages/loader/ios-native/*
+                  if-no-files-found: error
+                  retention-days: 14

@@ -71,7 +71,7 @@ func loadCompatPolicy(root string) (*compatPolicy, error) {
 		return nil, fmt.Errorf("%s: %w", compatPolicyPath, err)
 	}
 
-	for _, platform := range []string{"android", "ios"} {
+	for _, platform := range []string{"ios"} {
 		if _, err := parseDiscordVersion(policy.Minimum[platform]); err != nil {
 			return nil, fmt.Errorf("%s: %s minimum: %w", compatPolicyPath, platform, err)
 		}

@@ -39,24 +39,6 @@ func iosNativeBridgeSource(t *testing.T, root string) string {
 	return source.String()
 }
 
-func androidNativeBridgeSource(t *testing.T, root string) string {
-	t.Helper()
-
-	var source strings.Builder
-
-	for _, name := range []string{"NativePluginBridge.cpp", "AndroidJavaValues.cpp", "AndroidHookListeners.cpp", "AndroidFabricAdapter.cpp"} {
-		contents, err := os.ReadFile(filepath.Join(root, "android", "module", "src", "main", "cpp", name))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		source.Write(contents)
-		source.WriteString("\n")
-	}
-
-	return source.String()
-}
-
 func TestNativeBridgeContractIsSynchronized(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
@@ -255,68 +237,6 @@ func TestNativeBridgeContractIsSynchronized(t *testing.T) {
 		!containsCode(string(evaluations)[recordFunction:], "catch (...)") ||
 		!containsCode(string(evaluations)[recordFunction:], "return jsi::Value(false);") {
 		t.Fatal("native evaluation records can throw into JavaScript on bad input")
-	}
-}
-
-func TestAndroidNativeBridgeContractIsSynchronized(t *testing.T) {
-	_, filename, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("could not locate test source")
-	}
-
-	root := filepath.Dir(filepath.Dir(filename))
-
-	sourceText := androidNativeBridgeSource(t, root)
-	for _, contract := range []string{
-		"loader::native::NativePluginRootBuilder bridge(runtime, loader::native::NativePluginPlatform::Android);",
-		`define(runtime, java, "getClass",`,
-		`define(runtime, java, "className",`,
-		`define(runtime, java, "construct",`,
-		`define(runtime, java, "respondsTo",`,
-		`define(runtime, java, "invoke",`,
-		`define(runtime, java, "invokeAsync",`,
-		`define(runtime, java, "getField",`,
-		`define(runtime, java, "setField",`,
-		`define(runtime, java, "release",`,
-		`define(runtime, java, "batch",`,
-		`define(runtime, java, "createAssociationKey",`,
-		`define(runtime, java, "getAssociatedObject",`,
-		`define(runtime, java, "setAssociatedObject",`,
-		`bridge.addNamespace("java"`,
-		`bridge.addNamespace("hooks"`,
-		`define(runtime, hooks, "hook",`,
-		`define(runtime, hooks, "remove",`,
-		`define(runtime, hooks, "setReturnValue",`,
-		`define(runtime, hooks, "removeReturnValue",`,
-		`define(runtime, hooks, "clearReturnValues",`,
-		"dispatchHookEvent(",
-		`"recordEvaluation"`,
-		`define(runtime, debug, "environment",`,
-		`bridge.addNamespace("debug"`,
-		`bridge.addNamespace("fabric"`,
-		"loader::native::makeFabricNamespace(",
-		"loader::native::FabricCalls::AsyncOnly",
-		"loader::native::onRuntimeGenerationChanged(",
-		"retireHookListeners();",
-		"installedHooks().adopt(",
-		"hookReturnValues().clearAll();",
-		"serializeJavaBatch(rt, args[0])",
-		"executeMainAsynchronously(",
-		"bridge.install();",
-	} {
-		if !containsCode(sourceText, contract) {
-			t.Fatalf("Android native bridge contract %q is missing", contract)
-		}
-	}
-
-	for _, unsupported := range []string{
-		"native.objc.",
-		"__nativeFailure",
-		`bridge.addNamespace("surfaces"`,
-	} {
-		if containsCode(sourceText, unsupported) {
-			t.Fatalf("Android native bridge must not advertise platform-specific capability %q", unsupported)
-		}
 	}
 }
 

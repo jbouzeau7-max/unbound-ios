@@ -12,7 +12,6 @@ engines:
 # The native sources; the Go tools ignore probe errors on purpose.
 include:
     - 'core/**'
-    - 'android/**'
     - 'ios/**'
 
 exclude:

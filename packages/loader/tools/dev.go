@@ -41,7 +41,7 @@ type androidDevice struct {
 
 func runDev(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: dev <status|android-avd>")
+		return errors.New("usage: dev status")
 	}
 
 	switch args[0] {
@@ -58,9 +58,14 @@ func runDev(args []string) error {
 			return err
 		}
 
-		return reportDevStatus(rootPath)
+		if err := validateWorkspace(rootPath); err != nil {
+			return err
+		}
+
+		fmt.Println("iOS-only loader: native builds require macOS, Xcode and Theos; run `go run ./tools doctor` to check dependencies.")
+		return nil
 	case "android-avd":
-		return runAndroidAVD(args[1:])
+		return errAndroidUnsupported
 	default:
 		return fmt.Errorf("unknown dev command %q", args[0])
 	}

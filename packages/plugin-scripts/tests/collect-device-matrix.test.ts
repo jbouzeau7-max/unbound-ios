@@ -278,45 +278,28 @@ test('reads the physical screen size, preferring an override', () => {
 	expect(parseScreenSize('')).toBeUndefined();
 });
 
-test('swipes towards older messages for the first half, then back', () => {
-	const directions = swipeCommands({ kind: 'android' }, { width: 1080, height: 2400 }, 4).map(
-		(command) => command.slice(-4, -1).join(' '),
-	);
-
-	expect(directions).toEqual(['720 540 1800', '720 540 1800', '1800 540 720', '1800 540 720']);
-
-	const android = swipeCommands(
-		{ kind: 'android', serial: 'emulator-5554' },
+test('swipes towards older messages for the first half, then back on iOS', () => {
+	const directions = swipeCommands(
+		{ kind: 'ios', udid: 'abc' },
 		{ width: 1080, height: 2400 },
-		2,
-	);
-
-	expect(android).toEqual([
+		4,
+	).map((command) => JSON.parse(command.at(-1)!));
+	expect(directions).toEqual([
 		[
-			'adb',
-			'-s',
-			'emulator-5554',
-			'shell',
-			'input',
-			'swipe',
-			'540',
-			'720',
-			'540',
-			'1800',
-			'120',
+			{ x: 188, y: 200 },
+			{ x: 188, y: 500 },
 		],
 		[
-			'adb',
-			'-s',
-			'emulator-5554',
-			'shell',
-			'input',
-			'swipe',
-			'540',
-			'1800',
-			'540',
-			'720',
-			'120',
+			{ x: 188, y: 200 },
+			{ x: 188, y: 500 },
+		],
+		[
+			{ x: 188, y: 500 },
+			{ x: 188, y: 200 },
+		],
+		[
+			{ x: 188, y: 500 },
+			{ x: 188, y: 200 },
 		],
 	]);
 

@@ -77,6 +77,10 @@ func runPublishLoaderReleases(args []string) error {
 		return err
 	}
 
+	if *androidURL != "" {
+		return errAndroidUnsupported
+	}
+
 	if *changelogFile != "" {
 		contents, err := os.ReadFile(*changelogFile)
 		if err != nil {
@@ -143,8 +147,8 @@ func publishLoaderReleases(ctx context.Context, config loaderReleaseBatchConfig)
 		return loaderReleaseBatchResult{}, fmt.Errorf("invalid iOS loader release asset URL: %w", err)
 	}
 
-	if err := validateHTTPURL(config.androidURL); err != nil {
-		return loaderReleaseBatchResult{}, fmt.Errorf("invalid Android loader release asset URL: %w", err)
+	if config.androidURL != "" {
+		return loaderReleaseBatchResult{}, errAndroidUnsupported
 	}
 
 	client := config.client
@@ -157,7 +161,6 @@ func publishLoaderReleases(ctx context.Context, config loaderReleaseBatchConfig)
 		url  string
 	}{
 		{name: "ios", url: config.iosURL},
-		{name: "android", url: config.androidURL},
 	}
 
 	type latestPlatform struct {

@@ -95,12 +95,16 @@ func (names loaderReleaseNames) outputLines() string {
 
 func runReleaseNames(args []string) error {
 	set := flag.NewFlagSet("release-names", flag.ContinueOnError)
-	releaseVersion := set.String("release-version", "", "the build's release version, such as 353.0, 353.0_119349-ios-testflight or 352.10-android-beta")
+	releaseVersion := set.String("release-version", "", "the iOS build's release version, such as 353.0 or 353.0_119349-ios-testflight")
 	control := set.String("control", "ios/control", "package control file holding the loader version")
 
 	androidVersion := set.String("android-version", "", "the Android version a stable release pairs with, when it differs from the iOS version")
 	if err := set.Parse(args); err != nil {
 		return err
+	}
+
+	if *androidVersion != "" || strings.Contains(*releaseVersion, "-android") {
+		return errAndroidUnsupported
 	}
 
 	contents, err := os.ReadFile(*control)
@@ -120,6 +124,8 @@ func runReleaseNames(args []string) error {
 	if err != nil {
 		return err
 	}
+
+	names.Android = nil
 
 	output := os.Getenv("GITHUB_OUTPUT")
 	if output == "" {

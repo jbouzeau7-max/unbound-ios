@@ -9,16 +9,11 @@ const schema = Type.Object({
 		'.',
 	),
 	build: defaulted(Type.Boolean({ description: 'Build the plugin before installing it.' }), true),
-	serial: Type.Optional(
-		Type.String({
-			description: 'The adb serial of the Android device, when several are attached.',
-		}),
-	),
 	ios: defaulted(
 		Type.Boolean({
-			description: 'Install on a jailbroken iPhone through jb-p1lot instead of over adb.',
+			description: 'Install on a jailbroken iPhone through jb-p1lot (iOS only).',
 		}),
-		false,
+		true,
 	),
 	udid: Type.Optional(
 		Type.String({
@@ -34,8 +29,8 @@ const schema = Type.Object({
 const installCommand: CommandDefinition<typeof schema> = {
 	name: 'install',
 	description:
-		"Build one plugin and copy it into Discord's plugin folder on a rooted Android device or " +
-		'emulator over adb, or on a jailbroken iPhone through jb-p1lot, so the next cold start loads ' +
+		"Build one plugin and copy it into Discord's plugin folder on a jailbroken iPhone " +
+		'through jb-p1lot, so the next cold start loads ' +
 		'it. Pass `restart` to relaunch Discord right away. Use `ubd debug push` to hot-reload instead.',
 	summary: 'Copy a plugin into Discord for the next cold start.',
 	mcp: true,

@@ -5,16 +5,11 @@ import { defaulted, Type } from '~/lib/schema';
 import { LOG_LEVELS } from '~/lib/log-levels';
 
 const schema = Type.Object({
-	serial: Type.Optional(
-		Type.String({
-			description: 'The adb serial of the Android device, when several are attached.',
-		}),
-	),
 	ios: defaulted(
 		Type.Boolean({
-			description: 'Tail a jailbroken iPhone over USB instead of an Android device over adb.',
+			description: 'Tail a jailbroken iPhone over USB (iOS only).',
 		}),
-		false,
+		true,
 	),
 	udid: Type.Optional(
 		Type.String({
@@ -45,7 +40,7 @@ const schema = Type.Object({
 	native: defaulted(
 		Type.Boolean({
 			description:
-				"Also read the loader's native.log on an iPhone: React Native's and the native runtime's output, which the unified log does not carry. Android's logcat already holds it.",
+				"Also read the loader's native.log on an iPhone: React Native's and the native runtime's output, which the unified log does not carry.",
 		}),
 		false,
 	),
@@ -80,8 +75,7 @@ const schema = Type.Object({
 const logsCommand: CommandDefinition<typeof schema> = {
 	name: 'logs',
 	description:
-		"Tail Discord's log, filtered to Unbound, the JavaScript console and crashes: on Android " +
-		'through adb logcat for com.discord, following it across restarts, or on a jailbroken iPhone ' +
+		"Tail Discord's log, filtered to Unbound, the JavaScript console and crashes on a jailbroken iPhone " +
 		'through its unified log. Runs until interrupted, or with --since prints the history and exits.',
 	summary: "Tail Discord's log, or pull the loader's log files.",
 	mcp: false,

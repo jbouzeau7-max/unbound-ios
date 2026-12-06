@@ -20,7 +20,6 @@ var formatSourceRoots = []string{
 	"core/src",
 	"core/include",
 	"core/tests",
-	"android/module/src/main/cpp",
 	"ios/sources",
 	"ios/headers",
 	"ios/inspector/sources",
@@ -104,12 +103,6 @@ func runFormat(args []string) error {
 		}
 
 		failures = append(failures, goFiles...)
-	}
-
-	if (only == nil || only.hasExtension(map[string]string{".kt": ".kt", ".kts": ".kts"})) && kotlinJavaReady() {
-		if err := runKotlinFormatter(rootPath, *check, only.withExtensions(".kt", ".kts")); err != nil {
-			failures = append(failures, "Kotlin sources ("+err.Error()+")")
-		}
 	}
 
 	if len(failures) > 0 {

@@ -1,0 +1,19 @@
+# Workflows amont archivés — ne pas réactiver
+
+Les fichiers YAML de ce répertoire sont conservés pour l'historique technique. GitHub Actions ne les exécute pas ici. Ils dépendaient notamment des secrets d'attestation, de déchiffrement d'IPA, de signature Android, des services web, des buckets et du CDN de l'amont. Ils ne constituent pas une configuration de déploiement du fork. Les anciens tests de ces workflows sont également archivés dans `workflow-tests/` ; les tests actifs sont dans `packages/loader/workflow-tests`.
+
+## Chaîne active du fork
+
+`ios-ci.yml` vérifie les outils Go, les contrats des workflows et du packaging, le cœur natif, les types du workspace, le client et les plugins. Il reconstruit les bundles depuis le checkout courant avec Bun 1.4.5 et un lockfile figé. Les archives contiennent le client et les plugins dont le manifeste généré déclare iOS, ou ne limite pas les plateformes. Les anciens répertoires de sortie sont effacés avant la construction ; une sortie manquante ou une empreinte du client incohérente provoque un échec.
+
+`ios-loader.yml` construit le tweak rootless `.deb` sur macOS, avec Theos, ses SDK et les sous-modules natifs. Ce workflow peut aussi être lancé manuellement. Il ne télécharge pas d'IPA Discord et ne signe pas d'application pour l'installation par Apple. Les révisions de Theos, des SDK et des sous-modules sont conservées avec le commit source. Theos et les SDK sont actuellement résolus depuis leur HEAD : les révisions sont traçables, mais la chaîne native n'est pas encore entièrement reproductible.
+
+`ios-release.yml` s'exécute seulement sur un tag stable `ios-vMAJOR.MINOR.PATCH` dans `jbouzeau7-max/unbound-ios`. Le tag doit correspondre à `packages/loader/version.json`, par exemple `ios-v1.13.1` si ce fichier indique `1.13.1`. Le propriétaire met d'abord à jour la version source si nécessaire, puis crée le tag sur le commit corrigé. Ce tag relance toute la CI et la construction native ; un échec bloque la publication. Seuls les artefacts de la même exécution sont assemblés. La release est créée en brouillon, ses fichiers sont envoyés, puis elle est publiée avec le `GITHUB_TOKEN` standard et uniquement dans le fork. Il n'existe aucun upload vers une API, un bucket, npm ou un dépôt amont. Une release déjà existante n'est jamais écrasée automatiquement ; un brouillon laissé après un échec doit être examiné avant une nouvelle tentative.
+
+Les fichiers livrés sont `unbound-ios-client.zip`, `unbound-ios-plugins.zip`, le tweak `.deb`, les symboles natifs lorsqu'ils existent, les informations de provenance et `SHA256SUMS.txt` / `SHA512SUMS.txt`. La vérification d'intégrité se fait par `sha256sum -c SHA256SUMS.txt` ou, sur macOS, `shasum -a 256 -c SHA256SUMS.txt` après téléchargement de tous les fichiers de la release.
+
+## Limites explicites
+
+Le fork privé doit disposer de minutes Actions, de runners macOS autorisés et de la permission `contents: write` pour le job de publication. Aucune clé d'attestation amont n'est fournie ; le loader peut afficher un avertissement. Les checksums ne remplacent pas les signatures exigées à l'exécution par le loader : les clés de signature propres au fork et une source de mises à jour de confiance doivent être configurées séparément avant de prétendre à une distribution automatique sécurisée. L'absence de feed ne doit pas être contournée en désactivant la vérification des signatures.
+
+La source Discord déchiffrée, les droits de redistribution et la signature Apple ne sont pas fournis. Ce premier passage ne propose donc ni IPA automatique ni entrée manuelle d'IPA non validée. Un build réussi ne garantit pas le fonctionnement sur une version Discord ou un appareil iOS précis ; les tests sur appareil restent nécessaires. Aucun binaire issu des releases amont n'est republié sous l'étiquette d'un correctif du fork.

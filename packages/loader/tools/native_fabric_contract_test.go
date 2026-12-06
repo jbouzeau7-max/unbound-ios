@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestNativeFabricConformanceIsSharedAcrossPlatforms(t *testing.T) {
+func TestNativeFabricConformanceIsSharedWithIOS(t *testing.T) {
 	_, filename, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate test source")
@@ -52,13 +52,6 @@ func TestNativeFabricConformanceIsSharedAcrossPlatforms(t *testing.T) {
 		"ios/sources/NativePluginExecutor.mm",
 		"ios/sources/NativePluginFabricAdapter.mm",
 		"ios/sources/NativePluginFrameScheduler.mm",
-		"android/module/src/main/cpp/AndroidLoader.cpp",
-		"android/module/src/main/cpp/AndroidLoader.h",
-		"android/module/src/main/cpp/NativePluginBridge.cpp",
-		"android/module/src/main/cpp/AndroidFabricAdapter.cpp",
-		"android/module/src/main/kotlin/app/unbound/android/NativeBridge.kt",
-		"android/module/src/main/kotlin/app/unbound/android/NativeFabric.kt",
-		"android/module/src/test/java/app/unbound/android/NativeFabricTest.kt",
 		"../types/typings/native-fabric.ts",
 		"../types/typings/native-methods.ts",
 	}
@@ -80,13 +73,9 @@ func TestNativeFabricConformanceIsSharedAcrossPlatforms(t *testing.T) {
 	for _, required := range []string{
 		"runOnMainNextFrame",
 		"bool runOnMainNextFrame",
-		"Choreographer.getInstance().postFrameCallback",
 		"CADisplayLink displayLinkWithTarget",
 		"NativeFrameWorkQueue",
-		"class AndroidFabricAdapter",
 		"makeNativePluginFabricAdapter",
-		"Failed to schedule frame-batched native work.",
-		"frameQueue_.clear()",
 		"fabric.defineAsync(\"batchAsync\"",
 		"fabric.batchAsync",
 		"native.fabric.async",

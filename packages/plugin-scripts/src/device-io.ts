@@ -1,7 +1,7 @@
-import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-export type ScreenshotTarget = { kind: 'android'; serial?: string } | { kind: 'ios'; udid: string };
+export type ScreenshotTarget = { kind: 'ios'; udid: string };
 
 export type ScreenSize = { width: number; height: number };
 
@@ -9,7 +9,7 @@ export type ScrollOutcome = { swipes: number; moved?: boolean };
 
 export type CommandResult = { ok: boolean; stdout: string; stderr: string };
 
-/** Runs a host command, such as `adb` or `jb-p1lot`, against the device. */
+/** Runs a host command, through `jb-p1lot`, against the device. */
 export type CommandRunner = (command: string[]) => Promise<CommandResult>;
 
 /** What scrolling needs: the commands it runs and the screenshots it compares. */
@@ -21,7 +21,6 @@ export type ScrollHost = {
 
 type TargetFlags = { ios?: boolean; udid?: string; serial?: string };
 
-const SCROLL_SWIPE_MS = 120;
 const IOS_POINTS = { width: 375, height: 667 };
 
 export const SCROLL_SWIPES = 12;
@@ -46,10 +45,10 @@ export function parseScreenSize(output: string): ScreenSize | undefined {
 
 export function swipeCommands(
 	target: ScreenshotTarget,
-	size: ScreenSize,
+	_size: ScreenSize,
 	swipes: number,
 ): string[][] {
-	const screen = target.kind === 'ios' ? IOS_POINTS : size;
+	const screen = IOS_POINTS;
 	const x = Math.round(screen.width / 2);
 	const top = Math.round(screen.height * 0.3);
 	const bottom = Math.round(screen.height * 0.75);
@@ -57,51 +56,29 @@ export function swipeCommands(
 	return Array.from({ length: swipes }, (_, index) => {
 		const [from, to] = index < swipes / 2 ? [top, bottom] : [bottom, top];
 
-		if (target.kind === 'ios') {
-			const points = JSON.stringify([
-				{ x, y: from },
-				{ x, y: to },
-			]);
-
-			return [
-				'jb-p1lot',
-				'ui_action',
-				'--device',
-				target.udid,
-				'--action',
-				'swipe',
-				'--points',
-				points,
-			];
-		}
-
-		const serial = target.serial ? ['-s', target.serial] : [];
+		const points = JSON.stringify([
+			{ x, y: from },
+			{ x, y: to },
+		]);
 
 		return [
-			'adb',
-			...serial,
-			'shell',
-			'input',
+			'jb-p1lot',
+			'ui_action',
+			'--device',
+			target.udid,
+			'--action',
 			'swipe',
-			`${x}`,
-			`${from}`,
-			`${x}`,
-			`${to}`,
-			`${SCROLL_SWIPE_MS}`,
+			'--points',
+			points,
 		];
 	});
 }
 
 export async function screenSize(
-	target: ScreenshotTarget,
-	run: CommandRunner,
+	_target: ScreenshotTarget,
+	_run: CommandRunner,
 ): Promise<ScreenSize> {
-	if (target.kind === 'ios') return IOS_POINTS;
-
-	const serial = target.serial ? ['-s', target.serial] : [];
-	const { stdout } = await run(['adb', ...serial, 'shell', 'wm', 'size']);
-
-	return parseScreenSize(stdout) ?? { width: 1080, height: 2400 };
+	return IOS_POINTS;
 }
 
 async function sameScreen(before: string, after: string): Promise<boolean | undefined> {
@@ -146,20 +123,6 @@ export async function scrollStress(host: ScrollHost, out: string): Promise<Scrol
 }
 
 export async function screenshot(target: ScreenshotTarget, file: string): Promise<boolean> {
-	if (target.kind === 'android') {
-		const serial = target.serial ? ['-s', target.serial] : [];
-		const capture = Bun.spawn(['adb', ...serial, 'exec-out', 'screencap', '-p'], {
-			stdout: 'pipe',
-		});
-		const image = await new Response(capture.stdout).arrayBuffer();
-
-		if ((await capture.exited) !== 0 || !image.byteLength) return false;
-
-		writeFileSync(file, new Uint8Array(image));
-
-		return true;
-	}
-
 	const { ok, stdout } = await run(['jb-p1lot', 'screen_capture', '--device', target.udid]);
 	const captured = stdout.trim().split('\n')[0];
 
@@ -171,11 +134,11 @@ export async function screenshot(target: ScreenshotTarget, file: string): Promis
 }
 
 export function screenshotTarget(values: TargetFlags): ScreenshotTarget {
-	if (values.ios || values.udid) {
-		if (!values.udid) throw new Error('Pass --udid with --ios.');
-
-		return { kind: 'ios', udid: values.udid };
+	if (values.serial !== undefined || values.ios === false) {
+		throw new Error('Android/adb is unsupported in this iOS-only fork.');
 	}
 
-	return { kind: 'android', serial: values.serial };
+	if (!values.udid?.trim()) throw new Error('Pass --udid to select an iPhone (iOS only).');
+
+	return { kind: 'ios', udid: values.udid };
 }

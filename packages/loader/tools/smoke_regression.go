@@ -61,7 +61,7 @@ func runSmokeRegression(args []string) error {
 	repository := set.String("repo", os.Getenv("GITHUB_REPOSITORY"), "owner/name to read the baseline runs from")
 	workflow := set.String("workflow", "loader-build.yml", "workflow whose default-branch runs are the baseline")
 	branch := set.String("branch", "main", "branch whose runs are the baseline")
-	artifact := set.String("artifact", "android smoke test", "smoke artifact name in those runs")
+	artifact := set.String("artifact", "ios smoke test", "smoke artifact name in those runs")
 	consoleOnly := set.Bool("console-only", false, "compare only console errors and warnings, not startup times")
 	failOnStartup := set.Bool("fail-on-startup-regression", false, "exit with an error when startup is markedly slower than the baseline")
 	reportPath := set.String("report", "", "file to write the comparison markdown to, for a pull request comment")

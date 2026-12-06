@@ -5,13 +5,8 @@ import { failure } from '~/lib/command-error';
 
 import type resetCommand from './reset';
 
-const handler: CommandHandler<typeof resetCommand.schema> = async ({
-	serial,
-	ios,
-	udid,
-	restart,
-}) => {
-	const target = await openDeviceTarget({ serial, ios, udid });
+const handler: CommandHandler<typeof resetCommand.schema> = async ({ ios, udid, restart }) => {
+	const target = await openDeviceTarget({ ios, udid });
 
 	if ('error' in target) {
 		return failure(target.code, target.error);
