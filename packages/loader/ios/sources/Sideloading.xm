@@ -1,11 +1,10 @@
-#import "Sideloading.h"
-
 #include <string>
 
 #import "AnimatedIcon.h"
 #import "CoreConversions.h"
 #include "LoaderBrowserLogin.h"
 #include "LoaderDiagnostics.h"
+#import "Sideloading.h"
 #import "SingleCopy.h"
 
 using unbound::ios::toNSString;
@@ -97,20 +96,28 @@ static void browserLoginStartFlow(void)
 
 static void openSafariExtensionSettings(NSString *identifier) API_AVAILABLE(ios(26.2))
 {
-    [SFSafariSettings
-        openExtensionsSettingsForIdentifiers:@[ identifier ]
-                           completionHandler:^(NSError *error) {
-                               if (!error)
-                               {
-                                   return;
-                               }
+    Class settings = NSClassFromString(@"SFSafariSettings");
+    SEL selector = NSSelectorFromString(@"openExtensionsSettingsForIdentifiers:completionHandler:");
+    if (!settings || ![settings respondsToSelector:selector])
+    {
+        [Utilities alert:@"Open Settings, then Apps, Safari, Extensions."
+                   title:@"Could Not Open Settings"];
+        return;
+    }
 
-                               [Logger
-                                    error:LOG_CATEGORY_DEFAULT
-                                   format:@"Failed to open Safari extension settings: %@.", error];
-                               [Utilities alert:@"Open Settings, then Apps, Safari, Extensions."
-                                          title:@"Could Not Open Settings"];
-                           }];
+    // Resolve the iOS 26.2 API at runtime so older SDK headers can build the loader.
+    using OpenSettings = void (*)(id, SEL, NSArray<NSString *> *, void (^)(NSError *));
+    ((OpenSettings) objc_msgSend)(settings, selector, @[ identifier ], ^(NSError *error) {
+        if (!error)
+        {
+            return;
+        }
+
+        [Logger error:LOG_CATEGORY_DEFAULT
+               format:@"Failed to open Safari extension settings: %@.", error];
+        [Utilities alert:@"Open Settings, then Apps, Safari, Extensions."
+                   title:@"Could Not Open Settings"];
+    });
 }
 
 static void browserLoginStart(void)
@@ -135,49 +142,55 @@ static void browserLoginStart(void)
             return;
         }
 
-        [SFSafariExtensionManager
-            getStateOfExtensionWithIdentifier:identifier
-                            completionHandler:^(SFSafariExtensionState *state, NSError *error) {
-                                dispatch_async(dispatch_get_main_queue(), ^{
-                                    if (error || !state)
-                                    {
-                                        [Logger error:LOG_CATEGORY_DEFAULT
-                                               format:@"Could not read Safari extension state: %@.",
-                                                      error];
-                                        [Utilities
-                                            alert:@"Discord could not check whether the Safari "
-                                                  @"extension is enabled."
-                                            title:@"Could Not Check Extension"];
-                                        return;
-                                    }
+        Class manager = NSClassFromString(@"SFSafariExtensionManager");
+        SEL selector =
+            NSSelectorFromString(@"getStateOfExtensionWithIdentifier:completionHandler:");
+        if (!manager || ![manager respondsToSelector:selector])
+        {
+            browserLoginStartFlow();
+            return;
+        }
 
-                                    if (!state.isEnabled)
-                                    {
-                                        [Logger info:LOG_CATEGORY_DEFAULT
-                                              format:@"Safari extension is disabled."];
-                                        [Utilities
-                                              alert:@"Enable the Safari extension "
-                                                    @"in Settings, then try browser login again."
-                                              title:@"Safari Extension Disabled"
-                                            buttons:@[
-                                                [UIAlertAction
-                                                    actionWithTitle:@"Open Settings"
-                                                              style:UIAlertActionStyleDefault
-                                                            handler:^(UIAlertAction *action) {
-                                                                openSafariExtensionSettings(
-                                                                    identifier);
-                                                            }],
-                                                [UIAlertAction
-                                                    actionWithTitle:@"Cancel"
-                                                              style:UIAlertActionStyleCancel
-                                                            handler:nil],
-                                            ]];
-                                        return;
-                                    }
+        using GetExtensionState = void (*)(id, SEL, NSString *, void (^)(id, NSError *));
+        ((GetExtensionState) objc_msgSend)(
+            manager, selector, identifier, ^(id state, NSError *error) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (error || !state)
+                    {
+                        [Logger error:LOG_CATEGORY_DEFAULT
+                               format:@"Could not read Safari extension state: %@.", error];
+                        [Utilities alert:@"Discord could not check whether the Safari "
+                                         @"extension is enabled."
+                                   title:@"Could Not Check Extension"];
+                        return;
+                    }
 
-                                    browserLoginStartFlow();
-                                });
-                            }];
+                    SEL enabledSelector = NSSelectorFromString(@"isEnabled");
+                    using IsEnabled     = BOOL (*)(id, SEL);
+                    if (![state respondsToSelector:enabledSelector]
+                        || !((IsEnabled) objc_msgSend)(state, enabledSelector))
+                    {
+                        [Logger info:LOG_CATEGORY_DEFAULT format:@"Safari extension is disabled."];
+                        [Utilities
+                              alert:@"Enable the Safari extension "
+                                    @"in Settings, then try browser login again."
+                              title:@"Safari Extension Disabled"
+                            buttons:@[
+                                [UIAlertAction actionWithTitle:@"Open Settings"
+                                                         style:UIAlertActionStyleDefault
+                                                       handler:^(UIAlertAction *action) {
+                                                           openSafariExtensionSettings(identifier);
+                                                       }],
+                                [UIAlertAction actionWithTitle:@"Cancel"
+                                                         style:UIAlertActionStyleCancel
+                                                       handler:nil],
+                            ]];
+                        return;
+                    }
+
+                    browserLoginStartFlow();
+                });
+            });
         return;
     }
 
@@ -396,27 +409,27 @@ static NSString *remappedAppGroup(NSString *identifier)
                                                                                       : identifier;
 }
 
-%hook NSUserDefaults
+% hook NSUserDefaults
 
-- (instancetype)initWithSuiteName:(NSString *)suiteName
+    - (instancetype) initWithSuiteName : (NSString *) suiteName
 {
-    return %orig(remappedAppGroup(suiteName));
+    return % orig(remappedAppGroup(suiteName));
 }
 
-%end
+% end
 
-%hook NSFileManager
+        % hook NSFileManager
 
-- (NSURL *)containerURLForSecurityApplicationGroupIdentifier:(NSString *)identifier
+    - (NSURL *) containerURLForSecurityApplicationGroupIdentifier : (NSString *) identifier
 {
     if (identifier == nil)
     {
-        return %orig(identifier);
+        return % orig(identifier);
     }
 
     if (signedAppGroup())
     {
-        NSURL *shared = %orig(remappedAppGroup(identifier));
+        NSURL *shared = % orig(remappedAppGroup(identifier));
         if (shared)
         {
             return shared;
@@ -432,17 +445,18 @@ static NSString *remappedAppGroup(NSString *identifier)
     if (error)
     {
         [Logger error:LOG_CATEGORY_DEFAULT format:@"Failed getting documents directory: %@", error];
-        return %orig(identifier);
+        return % orig(identifier);
     }
 
     return url;
 }
 
-%end
+% end
 
-%hook UIDocumentPickerViewController
+        % hook UIDocumentPickerViewController
 
-- (instancetype)initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes asCopy:(BOOL)asCopy
+    - (instancetype) initForOpeningContentTypes : (NSArray<UTType *> *) contentTypes asCopy
+    : (BOOL) asCopy
 {
     BOOL shouldMultiselect = NO;
     if ([contentTypes count] == 1 && contentTypes[0] == UTTypeFolder)
@@ -452,7 +466,7 @@ static NSString *remappedAppGroup(NSString *identifier)
 
     NSArray<UTType *> *contentTypesNew = @[ UTTypeItem, UTTypeFolder ];
 
-    UIDocumentPickerViewController *ans = %orig(contentTypesNew, YES);
+    UIDocumentPickerViewController *ans = % orig(contentTypesNew, YES);
     if (shouldMultiselect)
     {
         [ans setAllowsMultipleSelection:YES];
@@ -473,44 +487,45 @@ static NSString *remappedAppGroup(NSString *identifier)
         return;
     }
 
-    %orig(YES);
+    % orig(YES);
 }
 
-%end
+% end
 
-%hook UIDocumentBrowserViewController
+        % hook UIDocumentBrowserViewController
 
-- (instancetype)initForOpeningContentTypes:(NSArray<UTType *> *)contentTypes
+    - (instancetype) initForOpeningContentTypes : (NSArray<UTType *> *) contentTypes
 {
     NSArray<UTType *> *contentTypesNew = @[ UTTypeItem, UTTypeFolder ];
-    return %orig(contentTypesNew);
+    return % orig(contentTypesNew);
 }
 
-%end
+% end
 
-%hook NSURL
+        % hook NSURL
 
-- (BOOL)startAccessingSecurityScopedResource
+    - (BOOL) startAccessingSecurityScopedResource
 {
-    %orig;
+    % orig;
     return YES;
 }
 
-%end
+% end
 
-%hook UIApplication
+        % hook UIApplication
 
-- (void)setAlternateIconName:(NSString *)iconName completionHandler:(void (^)(NSError *))completion
+    - (void) setAlternateIconName : (NSString *) iconName completionHandler
+    : (void (^)(NSError *)) completion
 {
     UBSetAppIcon(iconName, completion,
                  ^(NSString *name, UBIconCompletion done) { SetAlternateIconName(name, done); });
 }
 
-%end
+% end
 
-%hook ASAuthorizationController
+        % hook ASAuthorizationController
 
-- (void)performRequests
+    - (void) performRequests
 {
     if (browserLoginShouldHandleController(self))
     {
@@ -518,7 +533,7 @@ static NSString *remappedAppGroup(NSString *identifier)
         return;
     }
 
-    %orig;
+    % orig;
 }
 
 - (void)performRequestsWithOptions:(NSUInteger)options
@@ -529,28 +544,27 @@ static NSString *remappedAppGroup(NSString *identifier)
         return;
     }
 
-    %orig(options);
+    % orig(options);
 }
 
-%end
+% end
 
-%hook RCTLinkingManager
+        % hook RCTLinkingManager
 
-+ (BOOL)application:(UIApplication *)application
-            openURL:(NSURL *)url
-            options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options
+    + (BOOL) application : (UIApplication *) application openURL : (NSURL *) url options
+    : (NSDictionary<UIApplicationOpenURLOptionsKey, id> *) options
 {
     if (browserLoginHandleURL(url))
     {
         return YES;
     }
 
-    return %orig(application, url, options);
+    return % orig(application, url, options);
 }
 
-%end
+% end
 
-%ctor
+    % ctor
 {
     if (UnboundIsDuplicateCopy())
     {
@@ -559,6 +573,6 @@ static NSString *remappedAppGroup(NSString *identifier)
 
     if (![Utilities hasDiscordProductionEntitlements])
     {
-        %init();
+        % init();
     }
 }

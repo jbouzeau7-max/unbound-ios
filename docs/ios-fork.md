@@ -18,6 +18,8 @@ Le tag stable est **`ios-vX.Y.Z`**. Il doit correspondre exactement à la versio
 
 Pour chaque lot corrigé, incrémentez la version du chargeur, celle du client ou des plugins concernés, puis ajoutez les notes dans `docs/releases/ios-vX.Y.Z.md`. Faites les tests, commitez les changements et poussez `main`, puis le nouveau tag. Le workflow intègre ces notes aux métadonnées et à la Release. Une correction non poussée, ou un simple nouveau commit sans tag, ne publie pas de version. Le workflow ne détecte ni ne corrige les futurs bugs de façon autonome.
 
+Si aucun run n’apparaît après le push du tag, lancez explicitement le workflow sur ce tag : `gh workflow run ios-release.yml --repo jbouzeau7-max/unbound-ios --ref ios-vX.Y.Z`. Ne le lancez pas sur `main` : la validation attend un tag iOS et refuse une branche. Contrôlez ensuite le résultat dans Actions ; une commande de lancement acceptée ne prouve pas qu’une Release a été publiée.
+
 Les workflows actifs sont désormais présents : [`ios-ci.yml`](../.github/workflows/ios-ci.yml), [`ios-loader.yml`](../.github/workflows/ios-loader.yml) et [`ios-release.yml`](../.github/workflows/ios-release.yml). Le dernier déclenche les contrôles et le build natif pour le commit tagué. Il ne publie que si ces deux parties réussissent. Les anciens workflows sont archivés dans [`docs/upstream-workflows`](./upstream-workflows) ; ils ne constituent pas une chaîne de publication à réactiver.
 
 Le contrat des assets, vérifié par [`scripts/ios-release.py`](../scripts/ios-release.py), est le suivant :

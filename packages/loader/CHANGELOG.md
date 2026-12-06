@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.3 — fork iOS (2026-12-06)
+
+- Résolution des nouvelles API Safari à l’exécution : compilation possible sans leurs déclarations dans le SDK Theos.
+- Initialisation des sous-modules pour les tests du chargeur et PostgreSQL temporaire pour les tests de mises à jour du client.
+- Conservation des contrôles bloquants après l’échec réel de la tentative 1.13.2 ; aucune ancienne IPA amont réétiquetée.
+
 ## 1.13.2 — fork iOS (2026-12-06)
 
 - Retrait du runtime Android et des distributions Obtainium ; outils publics recentrés sur iOS.

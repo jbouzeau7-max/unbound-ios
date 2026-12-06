@@ -46,6 +46,7 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
                   persist-credentials: false
+                  submodules: recursive
             - name: Setup Go tools
               uses: ./.github/actions/setup-go-tools
             - name: Test loader tools
@@ -70,6 +71,18 @@ jobs:
     bundles:
         runs-on: ubuntu-24.04
         timeout-minutes: 45
+        services:
+            postgres:
+                image: postgres:18
+                env:
+                    POSTGRES_PASSWORD: postgres
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
         env:
             UNBOUND_CHANNEL: ios
         steps:
@@ -81,7 +94,16 @@ jobs:
               uses: ./.github/actions/setup-bun-deps
             - name: Typecheck workspace
               run: bun run typecheck
+            - name: Create isolated integration-test database role
+              env:
+                  PGHOST: localhost
+                  PGUSER: postgres
+                  PGPASSWORD: postgres
+              run: psql -c "CREATE ROLE unbound_bot LOGIN CREATEDB PASSWORD 'unbound_bot'"
             - name: Test client
+              env:
+                  DATABASE_URL: postgres://unbound_bot:unbound_bot@localhost:5432/postgres
+                  POSTGRES_SUPERUSER_URL: postgres://postgres:postgres@localhost:5432/postgres
               run: bun run client:test
             - name: Validate plugins
               run: bun run plugins:validate
