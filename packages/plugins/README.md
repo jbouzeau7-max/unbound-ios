@@ -1,6 +1,6 @@
 # Plugins
 
-234 first-party plugins for Unbound. Install them from the [store](https://unbound.rip/plugins).
+235 first-party plugins for Unbound. Install them from the [store](https://unbound.rip/plugins).
 
 <!-- Generated from each manifest.json by `bun run plugins:readme`. Do not edit by hand. -->
 
@@ -160,6 +160,7 @@
 - <img src="../../assets/plugins/readme-icons/file-icon.svg" width="20" height="20" align="absmiddle" alt=""> [PDF Viewer](https://unbound.rip/addons/unbound.pdf-viewer): Opens PDF attachments in your phone's PDF viewer, with pages, search and sharing, instead of a browser.
 - <img src="../../assets/plugins/readme-icons/shield-user-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Permissions Viewer](https://unbound.rip/addons/unbound.permissions-viewer): View the permissions a member or channel has, and the roles of a server.
 - <img src="../../assets/plugins/readme-icons/heart-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Petpet](https://unbound.rip/addons/unbound.petpet): Turns someone's avatar or an image into a head-patting GIF and adds it to your message.
+- <img src="../../assets/plugins/readme-icons/magic-wand-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Phoenix Build Update](https://unbound.rip/addons/unbound.phoenix-build-update): Improves Phoenix Desktop Build Update messages with structured build statistics, branch details and commit links.
 - <img src="../../assets/plugins/readme-icons/image-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Photo Metadata](https://unbound.rip/addons/unbound.photo-metadata): Shows the location, camera and date hidden in photos you attach, and removes them before upload.
 - <img src="../../assets/plugins/readme-icons/video-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Picker Video Previews](https://unbound.rip/addons/unbound.picker-video-previews): Plays videos when you long-press them in the media picker, instead of showing a still frame.
 - <img src="../../assets/plugins/readme-icons/video-icon.svg" width="20" height="20" align="absmiddle" alt=""> [Picture In Picture](https://unbound.rip/addons/unbound.picture-in-picture): Adds a picture in picture button to videos and video embeds such as YouTube in the media viewer, so they keep playing in a floating window.

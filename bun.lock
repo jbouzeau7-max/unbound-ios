@@ -232,7 +232,7 @@
     },
     "packages/client": {
       "name": "@unbound-app/client",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "dependencies": {
         "@unbound-app/contracts": "workspace:*",
         "@unbound-app/debugger-protocol": "workspace:*",
@@ -2583,6 +2583,19 @@
         "@unbound-app/api": "workspace:*",
         "@unbound-app/cli": "workspace:*",
         "react-native": "^0.86.0",
+        "rollup": "^4.68.7",
+      },
+    },
+    "packages/plugins/phoenix-build-update": {
+      "name": "phoenix-build-update",
+      "dependencies": {
+        "@unbound-plugins/shared": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "@types/react": "^19.2.7",
+        "@unbound-app/api": "workspace:*",
+        "@unbound-app/cli": "workspace:*",
         "rollup": "^4.68.7",
       },
     },
@@ -6388,6 +6401,8 @@
     "permissions-viewer": ["permissions-viewer@workspace:packages/plugins/permissions-viewer"],
 
     "petpet": ["petpet@workspace:packages/plugins/petpet"],
+
+    "phoenix-build-update": ["phoenix-build-update@workspace:packages/plugins/phoenix-build-update"],
 
     "photo-metadata": ["photo-metadata@workspace:packages/plugins/photo-metadata"],
 

@@ -1,0 +1,17 @@
+{
+	"id": "unbound.phoenix-build-update",
+	"name": "Phoenix Build Update",
+	"description": "Improves Phoenix Desktop Build Update messages with structured build statistics, branch details and commit links.",
+	"authors": [
+		{
+			"name": "Unbound iOS fork",
+			"id": "0"
+		}
+	],
+	"version": "1.0.0",
+	"unbound": {
+		"min": "1.0.0"
+	},
+	"icon": "MagicWandIcon",
+	"main": "index.tsx"
+}
