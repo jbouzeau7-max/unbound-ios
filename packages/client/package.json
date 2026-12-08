@@ -32,13 +32,13 @@
 	},
 	"devDependencies": {
 		"@jridgewell/trace-mapping": "^0.3.31",
-		"@swc/core": "^1.16.22",
+		"@swc/core": "^1.16.30",
 		"@types/bun": "catalog:",
 		"@types/react": "catalog:react",
 		"react": "catalog:react",
 		"react-native": "catalog:react",
-		"react-native-gesture-handler": "^3.5.0",
-		"react-native-reanimated": "^4.8.0"
+		"react-native-gesture-handler": "^3.5.1",
+		"react-native-reanimated": "^4.8.1"
 	},
 	"peerDependencies": {
 		"typescript": "catalog:"
